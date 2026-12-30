@@ -1034,7 +1034,7 @@ function deaconsHTML(area) {
   const here = data.people.filter(p => p.area === area).sort(byName);
   const list = here.filter(p => p.duty === ELDER).concat(here.filter(p => p.duty === DEACON)), rest = here.filter(p => !p.duty);
   return `<div class="deacons">
-    <span class="tiny" style="font-weight:700">집사 ${list.length}명</span>
+    <span class="tiny" style="font-weight:700">${list.some(p => p.duty === ELDER) ? "장로 및 집사" : "집사"} ${list.length}명</span>
     ${list.length ? `<div class="names">${list.map(p => `<span class="name">
         <button class="row" style="gap:6px" data-open="${esc(p.id)}">${faceHTML(p, 26)}${esc(label(p))}</button>
         ${officerEdit && p.duty === DEACON ? `<button class="x" data-undeacon="${esc(p.id)}" aria-label="${esc(p.name)} 집사 명단에서 빼기">×</button>` : ""}
