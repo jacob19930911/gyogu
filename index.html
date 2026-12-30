@@ -34,8 +34,10 @@ html{-webkit-text-size-adjust:100%}
         --t-pray:#fac261; --t-testi:#6bd1a6; --t-visit:#6bd1e6;color-scheme:dark}
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;padding:0;height:100%;overscroll-behavior-y:none}
+html{height:100%}
+html,body{margin:0;padding:0;overscroll-behavior-y:none}
 body{
+  min-height:100%;
   background:var(--bg);color:var(--ink);
   font:calc(16px*var(--fs))/1.6 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;
   word-break:keep-all;-webkit-font-smoothing:antialiased;
@@ -259,6 +261,10 @@ nav .dot{position:absolute;right:-5px;top:-1px;width:8px;height:8px;border-radiu
 .fab svg{width:26px;height:26px;stroke-width:2.6}
 .fab:active{transform:scale(.94)}
 
+/* 창이 떠 있는 동안 뒤 화면은 보던 자리에 묶인다 (holdPage) */
+html.held{overflow:hidden}
+html.held body{position:fixed;top:var(--held);left:0;right:0}
+
 /* 덮개 */
 .sheet{position:fixed;inset:0;z-index:50;background:rgba(7,14,34,.5);display:flex;align-items:flex-end;justify-content:center}
 .sheet .inner{
@@ -373,6 +379,7 @@ select.mini{width:auto;max-width:100%;margin-top:4px;padding:5px 30px 5px 11px;b
 #report .r div{color:#444}
 @media print{
   :root{--fs:.85}
+  html.held,html.held body{position:static;overflow:visible}
   body>*{display:none !important}
   body>#overHost{display:block !important}
   body::after{display:none}
@@ -1758,17 +1765,14 @@ function viewSettings() {
 let sheetPerson = null, sheetTab = "기록";
 let logFilter = "전체";   // 성도 화면에서 골라 보는 기록
 let trail = [];           // 가족을 따라 들어온 길. 뒤로 가면 앞에 보던 분이 나온다
-let listY = 0;            // 성도를 열기 전 목록의 자리
 const sheetInner = () => document.querySelector("#sheetHost .inner");
 function openPerson(id) {
-  if (!sheetPerson) { trail = []; listY = window.scrollY; }
+  if (!sheetPerson) trail = [];
   else if (sheetPerson !== id) trail.push({ id: sheetPerson, tab: sheetTab, filter: logFilter, y: sheetInner() ? sheetInner().scrollTop : 0 });
   sheetPerson = id; sheetTab = "기록"; logFilter = "전체"; paintSheet();
 }
 function closeSheet() {
-  const back = !!sheetPerson;
-  sheetPerson = null; trail = []; document.getElementById("sheetHost").innerHTML = ""; render();
-  if (back) window.scrollTo(0, listY);
+  sheetPerson = null; trail = []; document.getElementById("sheetHost").innerHTML = ""; render(); holdPage();
 }
 /* 한 걸음 뒤로: 위에 뜬 창 → 앞에 보던 분 → 목록 */
 function goBack() {
@@ -1793,7 +1797,17 @@ window.addEventListener("popstate", () => {
   if (layerOpen() && !document.getElementById("main").inert) goBack();
   holdBack();
 });
-["sheetHost", "overHost"].forEach(id => new MutationObserver(holdBack).observe(document.getElementById(id), { childList: true }));
+/* 창이 떠 있는 동안 뒤 화면을 보던 자리에 묶고, 닫으면 그 자리로 돌려준다.
+   아이폰은 창의 내용이 짧으면 뒤 화면을 대신 움직이고, 홈 화면 앱에서는 overflow:hidden 도 듣지 않아 화면째로 고정한다 */
+let heldY = null;
+function holdPage() {
+  const on = layerOpen() || !!document.getElementById("lockHost").innerHTML, root = document.documentElement;
+  if (on === (heldY !== null)) return;
+  if (on) { heldY = window.scrollY; root.style.setProperty("--held", -heldY + "px"); }
+  root.classList.toggle("held", on);
+  if (!on) { window.scrollTo(0, heldY); heldY = null; }
+}
+["sheetHost", "overHost", "lockHost"].forEach(id => new MutationObserver(() => { holdBack(); holdPage(); }).observe(document.getElementById(id), { childList: true }));
 /* 화면 가운데서 오른쪽으로 밀거나, 맨 위 줄을 아래로 밀어도 뒤로 간다 */
 let swipe = null;
 document.addEventListener("touchstart", (ev) => {
@@ -2123,7 +2137,7 @@ function openOver(inner) {
   host.innerHTML =
     `<div class="sheet over${host.innerHTML ? "" : " new"}" data-closeover="1"><div class="inner"><div class="grab"></div><div class="card">${inner}</div></div></div>`;
 }
-function closeOver() { document.getElementById("overHost").innerHTML = ""; editing = null; }
+function closeOver() { document.getElementById("overHost").innerHTML = ""; editing = null; holdPage(); }
 function openEdit(pid, k) {
   const p = personById(pid), l = p && p.logs.find(x => x.k === k);
   if (!l) return;
