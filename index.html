@@ -1742,6 +1742,8 @@ function prettyPhone(raw) {
   const n = phoneKey(raw);
   return /^01\d{8,9}$/.test(n) ? n.slice(0, 3) + "-" + n.slice(3, -4) + "-" + n.slice(-4) : String(raw).trim();
 }
+/* "홍길동b" 처럼 한글 이름 뒤에 붙인 표시를 뗀다 */
+const withoutMark = s => s.replace(/([가-힣])[bsde]$/, "$1");
 function readVCards(text) {
   // 접힌 줄을 편다. 옛 형식(2.1)은 줄 끝의 = 로 이어진다
   const raw = text.replace(/\r\n?/g, "\n").replace(/\n[ \t]/g, "").split("\n"), lines = [];
@@ -1770,9 +1772,9 @@ function readVCards(text) {
     if (key === "BEGIN") { c = { name: "", full: "", org: "", tels: [], birth: "", address: "" }; return; }
     if (!c) return;
     if (key === "N") {
-      const n = split(v), parts = [n[0], n[1], n[2]].map(x => x || "");
+      const n = split(v), parts = [n[0], n[1], n[2]].map(x => withoutMark(x || ""));
       c.name = /[A-Za-z]/.test(parts.join("")) ? [parts[1], parts[2], parts[0]].filter(Boolean).join(" ") : parts.join("");
-    } else if (key === "FN") c.full = plain(v);
+    } else if (key === "FN") c.full = withoutMark(plain(v));
     else if (key === "ORG") c.org = plain(split(v)[0]);
     else if (key === "TEL") c.tels.push(plain(v).replace(/^tel:/i, ""));
     else if (key === "BDAY") {
@@ -1832,8 +1834,8 @@ const sendable = list => list.filter(p => p.name && dialable(p.phone)).sort(byNa
 function writeVCards(people) {
   const safe = s => String(s).replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/[\r\n]+/g, " ");
   return sendable(people).map(p => {
-    const phone = prettyPhone(p.phone);
-    return ["BEGIN:VCARD", "VERSION:3.0", "N:" + safe(p.name) + ";;;;", "FN:" + safe(p.name),
+    const phone = prettyPhone(p.phone), name = safe(label(p));   // "홍길동b"
+    return ["BEGIN:VCARD", "VERSION:3.0", "N:" + name + ";;;;", "FN:" + name,
       "ORG:" + safe("서초교구" + (p.area ? " " + p.area : "")),
       "TEL;TYPE=" + (phone.startsWith("01") ? "CELL" : "HOME") + ":" + safe(phone), "END:VCARD"].map(l => l + "\r\n").join("");
   }).join("");
@@ -1843,7 +1845,7 @@ function openSend() {
   openOver(`<h2>아이폰 연락처에 넣기</h2><div class="stack">
     <div class="pills">${[""].concat(data.areas).map(a => `<button class="pill" aria-pressed="${sendArea === a}" data-act="send-area" data-to="${esc(a)}">${esc(a || "전체")}</button>`).join("")}</div>
     <p style="margin:0"><b>${n}명</b>을 넣습니다.${miss ? ` 번호가 없는 ${miss}명은 빠집니다.` : ""}</p>
-    <p class="muted" style="margin:0">아래 단추를 누르고 연락처를 고른 뒤 모두 추가를 누르세요. 이름, 전화번호, 구역만 들어갑니다. 아이폰에 이미 있는 분은 하나 더 생길 수 있습니다.</p>
+    <p class="muted" style="margin:0">아래 단추를 누르고 연락처를 고른 뒤 모두 추가를 누르세요. 이름은 홍길동b처럼 표시까지 붙여서, 전화번호와 구역만 함께 들어갑니다. 아이폰에 이미 있는 분은 하나 더 생길 수 있습니다.</p>
     <button class="btn" data-act="send-go"${n ? "" : " disabled"}>연락처 ${n}명 넣기</button>
     <button class="btn ghost" data-act="close-over">닫기</button></div>`);
 }
