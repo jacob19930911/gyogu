@@ -211,6 +211,8 @@ nav .dot{position:absolute;transform:translate(14px,-4px);width:7px;height:7px;b
 button.nm{text-align:left}
 .urgent{display:inline-block;background:#c22626;color:#fff;border-radius:999px;padding:2px 9px;font-weight:800;font-size:calc(12px*var(--fs));white-space:nowrap}
 .check:not([hidden]){display:flex;align-items:center;gap:9px;min-height:40px}
+.addr{margin-top:6px;font-size:calc(14px*var(--fs));font-weight:600;line-height:1.4;overflow-wrap:anywhere}
+.addr:empty{display:none}
 .check input{width:22px;height:22px;flex:none}
 .pickrow{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line)}
 .pickrow input{width:22px;height:22px;flex:none}
@@ -503,6 +505,7 @@ const companions = (p, l) => !l.together ? [] : data.people.filter(x => x.id !==
 const familyOf = p => data.people.filter(x => x.id !== p.id && (p.family.includes(x.id) || x.family.includes(p.id))).sort(familyOrder);
 /* 주소. 비어 있으면 함께 사는 가족의 주소를 쓴다 */
 const homeAddress = p => (p.address || "").trim() || familyOf(p).map(x => (x.address || "").trim()).find(Boolean) || "";
+const addressLine = p => homeAddress(p) ? esc(homeAddress(p)) + ((p.address || "").trim() ? "" : " (가족 주소)") : "";
 const naverMap = a => "https://map.naver.com/p/search/" + encodeURIComponent(a);
 const appleRoute = a => "https://maps.apple.com/?daddr=" + encodeURIComponent(a);
 /* 같은 이름이 또 있으면 구역과 전화 끝자리를 붙인다 */
@@ -1456,6 +1459,7 @@ function paintSheet() {
             ${p.phone ? `<span class="chip">${esc(p.phone)}</span>` : ""}
             ${open ? `<span class="chip">기도 ${open}건</span>` : ""}
           </div>
+          <div id="addrLine" class="addr">${addressLine(p)}</div>
         </div>
       </div>
       <div class="calls"><button class="btn" style="flex:1;background:#fff;color:#0a2155" data-plan="${esc(p.id)}">${p.plan ? "심방 예정 " + esc(p.plan) : "심방 예정 잡기"}</button>
@@ -2235,6 +2239,7 @@ document.addEventListener("input", (ev) => {
   if (el.dataset.field && sheetPerson) {
     const p = personById(sheetPerson);
     if (p) { p[el.dataset.field] = el.value; touch(p); saveLocal(); queueSync(); }
+    if (p && el.dataset.field === "address") document.getElementById("addrLine").innerHTML = addressLine(p);
     return;
   }
   if (el.dataset.officer) {
