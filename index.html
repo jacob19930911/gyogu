@@ -703,6 +703,60 @@ async function api(path, options, retry) {
   return res;
 }
 
+/* 아이폰은 사파리와 홈 화면 앱의 저장 공간을 따로 둔다. 그래서 주소와 공개 키만 바로가기에 실어 보낸다.
+   이메일, 비밀번호, 로그인 표는 싣지 않는다 */
+const inApp = () => navigator.standalone === true || matchMedia("(display-mode: standalone)").matches;
+function publicKey(key) {
+  if (/^sb_publishable_[\w-]+$/.test(key)) return true;
+  try { return JSON.parse(atob(key.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))).role === "anon"; }
+  catch (e) { return false; }
+}
+const goodLink = (url, key) => /^https:\/\/[a-z0-9]{15,30}\.supabase\.co$/.test(url) && publicKey(key);
+function linkCode() {
+  const url = conf.url.replace(/\/$/, "");
+  return goodLink(url, conf.key) ? "gyogu:" + btoa(JSON.stringify([url, conf.key])) : "";
+}
+function takeLink(text) {
+  const m = /gyogu:([A-Za-z0-9+/=]+)/.exec(text || "");
+  if (!m) return false;
+  try {
+    const [url, key] = JSON.parse(atob(m[1]));
+    if (!goodLink(url, key)) return false;
+    conf.url = url; conf.key = key; saveConf();
+    return true;
+  } catch (e) { return false; }
+}
+/* 사파리: ‘홈 화면에 추가’를 누르면 지금 주소가 그대로 바로가기가 되도록 주소 끝에 연결 정보를 붙인다 */
+function dressLink() {
+  if (inApp() || !("standalone" in navigator)) return;
+  const code = signedIn() ? linkCode() : "", now = location.pathname + location.search;
+  if (code) document.querySelectorAll('link[rel="manifest"]').forEach(l => l.remove());
+  if (code || location.hash.startsWith("#gyogu:")) history.replaceState(history.state, "", now + (code ? "#" + code : ""));
+}
+/* 자료가 없는 기기에서 맨 먼저 보이는 칸 */
+function startHTML() {
+  if (data.people.length || tab === "settings") return "";
+  if (signedIn()) return conf.lastSync ? "" : `<div class="card"><h2>자료를 받고 있습니다</h2>
+    <div class="stack"><p class="muted" style="margin:0">잠시 뒤에도 비어 있으면 다시 받아 주세요.</p>
+    <button class="btn" data-act="sync-now">다시 받기</button></div></div>`;
+  return `<div class="card"><h2>${configured() ? "로그인하면 자료가 나옵니다" : "이 앱에 자료를 연결해 주세요"}</h2><div class="stack">
+    ${inApp() ? '<p class="muted" style="margin:0">아이폰은 사파리와 홈 화면 앱의 자료를 따로 둡니다. 처음 한 번만 하시면 됩니다.</p>' : ""}
+    ${configured() ? `
+      <label class="f">이메일<input type="email" id="sbEmail" value="${esc(conf.email)}" autocomplete="username" autocapitalize="off" autocorrect="off"></label>
+      <label class="f">비밀번호<input type="password" id="sbPass" autocomplete="current-password"></label>
+      <button class="btn" data-act="signin">로그인</button>
+      <p class="tiny" style="margin:0;overflow-wrap:anywhere">연결할 곳: ${esc(conf.url.replace(/^https?:\/\//, ""))}</p>`
+    : `<p style="margin:0">1. 사파리에서 교구 수첩을 열고 <b>설정 → 연결 정보 복사</b>를 누릅니다.<br>2. 여기로 돌아와 아래 단추를 누릅니다.</p>
+      <button class="btn" data-act="paste-link">연결 정보 붙여넣기</button>
+      <input type="text" id="linkBox" placeholder="단추가 안 되면 여기에 붙여넣기" autocapitalize="off" autocorrect="off">
+      <button class="btn ghost" data-tab="settings">주소와 키를 직접 넣기</button>`}
+  </div></div>`;
+}
+function useLink(text) {
+  if (!takeLink(text)) { toast("연결 정보가 아닙니다. 사파리의 설정에서 다시 복사해 주세요."); return; }
+  render(); toast("연결했습니다. 로그인해 주세요.");
+}
+
 async function signIn(email, password) {
   const res = await fetch(conf.url.replace(/\/$/, "") + "/auth/v1/token?grant_type=password", {
     method: "POST",
@@ -711,6 +765,7 @@ async function signIn(email, password) {
   });
   const json = await res.json().catch(() => ({}));
   if (!res.ok || !json.access_token) {
+    if (/invalid login/i.test(json.error_description || json.msg || "")) throw new Error("이메일이나 비밀번호가 맞지 않습니다.");
     throw new Error(json.error_description || json.msg || json.message || "로그인하지 못했습니다.");
   }
   conf.email = email;
@@ -1020,6 +1075,8 @@ function render() {
   else if (tab === "prayer") main.innerHTML = viewPrayer();
   else if (tab === "records") main.innerHTML = viewRecords();
   else main.innerHTML = viewSettings();
+  const start = startHTML();
+  if (start) main.insertAdjacentHTML("afterbegin", start);
   main.scrollTop = 0;
 }
 
@@ -1410,7 +1467,10 @@ function viewSettings() {
 
   <div class="card">
     <h2>홈 화면에 두기</h2>
-    <p class="muted">사파리에서 이 쪽을 연 뒤 아래 공유 단추 → <b>홈 화면에 추가</b>를 누르면 앱처럼 쓸 수 있습니다.</p>
+    ${inApp() ? '<p class="muted">지금 홈 화면 앱으로 쓰고 있습니다.</p>' : `<div class="stack">
+      <p class="muted" style="margin:0">사파리에서 로그인한 뒤 공유 단추 → <b>홈 화면에 추가</b>를 누르고, 새로 생긴 앱에서 한 번만 로그인하면 됩니다.</p>
+      ${signedIn() && linkCode() ? `<button class="btn ghost" data-act="copy-link">연결 정보 복사</button>
+      <p class="tiny" style="margin:0">이미 만든 바로가기가 비어 있으면 복사한 뒤 그 앱에서 붙여넣으세요. 비밀번호와 성도 정보는 들어 있지 않습니다.</p>` : ""}</div>`}
   </div>`;
 }
 
@@ -2337,11 +2397,18 @@ document.addEventListener("click", (ev) => {
       const email = document.getElementById("sbEmail").value.trim();
       const pass = document.getElementById("sbPass").value;
       if (!email || !pass) { toast("이메일과 비밀번호를 넣어 주세요."); break; }
-      signIn(email, pass).then(() => { render(); toast("로그인했습니다."); return sync(false); })
+      signIn(email, pass).then(() => { dressLink(); render(); toast("로그인했습니다."); return sync(false); })
                          .catch(e => toast(String(e.message || e)));
       break;
     }
-    case "signout": signOut(); render(); toast("로그아웃했습니다."); break;
+    case "paste-link":
+      (navigator.clipboard && navigator.clipboard.readText ? navigator.clipboard.readText() : Promise.reject())
+        .then(useLink, () => { toast("아래 칸을 길게 눌러 붙여넣어 주세요."); document.getElementById("linkBox").focus(); });
+      break;
+    case "copy-link":
+      navigator.clipboard.writeText(linkCode()).then(() => toast("복사했습니다. 홈 화면 앱을 열어 붙여넣으세요."), () => toast("복사하지 못했습니다."));
+      break;
+    case "signout": signOut(); dressLink(); render(); toast("로그아웃했습니다."); break;
     case "sync-now": sync(false); break;
     case "add-area": {
       const name = document.getElementById("newArea").value.trim();
@@ -2393,6 +2460,7 @@ document.addEventListener("input", (ev) => {
   if (el.id === "pq") { prayerSearch = el.value; document.getElementById("results").innerHTML = prayerListHTML(); return; }
   if (el.id === "rq") { recordSearch = el.value; document.getElementById("results").innerHTML = recordListHTML(); return; }
   if (el.id === "cq") { cardSearch = el.value.trim(); document.getElementById("cardList").innerHTML = cardListHTML(); return; }
+  if (el.id === "linkBox") { if (el.value.includes("gyogu:")) useLink(el.value); return; }
   if (el.id === "qName") { quick.q = el.value; document.getElementById("qPick").innerHTML = quickPickHTML(); return; }
   if (el.id === "qText") { quick.text = el.value; return; }
   if (el.id === "qDate") { quick.date = el.value; return; }
@@ -2449,6 +2517,8 @@ document.addEventListener("change", (ev) => {
 /* ───────── 시작 ───────── */
 loadLocal();
 loadUI();
+if (inApp() && !configured()) takeLink(location.hash);   // 바로가기에 실려 온 연결 정보
+dressLink();
 render();
 if (ui.lock && window.isSecureContext) setLocked(true);
 if (configured() && signedIn()) sync(true);
