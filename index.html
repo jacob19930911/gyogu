@@ -286,6 +286,7 @@ const DISTRICT_TITLES = ["교구장", "교구총무", "부총무"];
 const AREA_TITLES = ["구역장", "구역총무", "조장", "총무"];
 const FAMILY_ROLES = ["아버지", "어머니", "자녀"];   // 가족 안에서 보여 줄 차례
 const DEACON = "집사";
+const GROUPS = ["봉사회", "어머니회", "청년회"];
 const KEY_DATA = "gyogu.data";
 const KEY_CONF = "gyogu.conf";
 
@@ -329,7 +330,7 @@ function normalize(d) {
   const out = Object.assign(emptyData(), d || {});
   out.people = (out.people || []).map(p => Object.assign({
     id: uid(), name: "", area: "", phone: "", birth: "", saved: "",
-    memo: "", photo: "", family: [], role: "", duty: "", plan: "", planNote: "", address: "", logs: [], logGone: {}, updatedAt: nowISO(), infoAt: ""
+    memo: "", photo: "", family: [], role: "", duty: "", group: "", plan: "", planNote: "", address: "", logs: [], logGone: {}, updatedAt: nowISO(), infoAt: ""
   }, p));
   out.areas = (out.areas && out.areas.length) ? out.areas : DEFAULT_AREAS.slice();
   out.officers = out.officers || [];
@@ -351,7 +352,7 @@ function personById(id) { return data.people.find(p => p.id === id); }
 
 function addPerson(name, area) {
   const p = { id: uid(), name: name || "새 성도", area: area || "", phone: "", birth: "",
-              saved: "", memo: "", photo: "", family: [], role: "", duty: "", plan: "", planNote: "", address: "", logs: [], logGone: {}, updatedAt: nowISO(), infoAt: nowISO() };
+              saved: "", memo: "", photo: "", family: [], role: "", duty: "", group: "", plan: "", planNote: "", address: "", logs: [], logGone: {}, updatedAt: nowISO(), infoAt: nowISO() };
   data.people.push(p);
   return p;
 }
@@ -1036,7 +1037,7 @@ function deaconsHTML(area) {
 }
 
 /* 성도 */
-let search = "", areaFilter = "", prayingOnly = false, initial = "";
+let search = "", areaFilter = "", groupFilter = "", prayingOnly = false, initial = "";
 /* 누르면 접히는 구역 제목. 찾는 중에는 접지 않는다 */
 const isFolded = key => ui.folded.includes(key);
 const foldHTML = (key, title, note) => `<button class="fold" data-fold="${esc(key)}" aria-expanded="${!isFolded(key)}">${esc(title)} <span class="tiny">${esc(note)}</span></button>`;
@@ -1045,6 +1046,7 @@ const foldAllHTML = keys => keys.length < 2 ? "" : `<div class="foldrow"><span c
 function visiblePeople() {
   return data.people.filter(p => {
     if (areaFilter && p.area !== areaFilter) return false;
+    if (groupFilter && p.group !== groupFilter) return false;
     if (prayingOnly && !p.logs.some(l => l.type === "기도부탁" && !l.done)) return false;
     if (initial && !initialSounds(p.name).startsWith(initial)) return false;
     if (search && !nameMatches(p.name, search)
@@ -1072,6 +1074,7 @@ function viewPeople() {
         ${data.areas.map(a => `<button class="pill" aria-pressed="${areaFilter === a}" data-area="${esc(a)}">${esc(a.replace("구역", ""))}</button>`).join("")}
         <button class="pill" aria-pressed="${prayingOnly}" data-act="toggle-praying">기도 중</button>
       </div>
+      ${groupFilter || data.people.some(p => p.group) ? `<div class="pills" style="margin-top:9px">${GROUPS.map(g => `<button class="pill" aria-pressed="${groupFilter === g}" data-group="${g}">${g}</button>`).join("")}</div>` : ""}
       <div class="sounds" aria-label="가나다 바로가기">${Array.from(new Set(data.people.map(p => initialSounds(p.name)[0]))).filter(c => /^[ㄱ-ㅎ]$/.test(c || "")).sort()
         .map(c => `<button data-sound="${c}" aria-pressed="${initial === c}">${c}</button>`).join("")}</div>
     </div>`;
@@ -1120,7 +1123,7 @@ function peopleListHTML() {
   } else {
     const areas = new Map();
     rows.forEach(p => { const k = p.area || "미지정"; if (!areas.has(k)) areas.set(k, []); areas.get(k).push(p); });
-    const canFold = !areaFilter && !search && !prayingOnly && !initial;
+    const canFold = !areaFilter && !groupFilter && !search && !prayingOnly && !initial;
     let body = canFold ? foldAllHTML(Array.from(areas.keys()).map(a => "people:" + a)) : "";
     areas.forEach((people, key) => {
       if (canFold) {
@@ -1419,6 +1422,10 @@ function paintSheet() {
           ${data.areas.map(a => `<option${a === p.area ? " selected" : ""}>${esc(a)}</option>`).join("")}
           ${p.area && !data.areas.includes(p.area) ? `<option selected>${esc(p.area)}</option>` : ""}
         </select></label>
+        <label class="f">소속<select data-field="group">
+          <option value="">없음</option>${GROUPS.map(g => `<option${p.group === g ? " selected" : ""}>${g}</option>`).join("")}
+          ${p.group && !GROUPS.includes(p.group) ? `<option selected>${esc(p.group)}</option>` : ""}
+        </select></label>
         <label class="f">직분<select data-field="duty">
           <option value="">없음</option><option${p.duty === DEACON ? " selected" : ""}>${DEACON}</option>
         </select></label>
@@ -1456,6 +1463,7 @@ function paintSheet() {
           <div style="font-size:calc(20px*var(--fs));font-weight:800">${esc(p.name || "이름 없음")}</div>
           <div>
             <span class="chip">${esc(p.area || "구역 미지정")}</span>
+            ${p.group ? `<span class="chip">${esc(p.group)}</span>` : ""}
             ${p.phone ? `<span class="chip">${esc(p.phone)}</span>` : ""}
             ${open ? `<span class="chip">기도 ${open}건</span>` : ""}
           </div>
@@ -1890,7 +1898,7 @@ function lockSettingsHTML() {
 let newLogType = "기도부탁";
 
 document.addEventListener("click", (ev) => {
-  const el = ev.target.closest("[data-tab],[data-act],[data-open],[data-area],[data-scope],[data-rscope],[data-stab],[data-ntype],[data-toggle],[data-dellog],[data-leave],[data-delarea],[data-findname],[data-undeacon],[data-editlog],[data-etype],[data-qtype],[data-pick],[data-share],[data-fold],[data-foldall],[data-sound],[data-plan],[data-visit],[data-qkin],[data-nkin],[data-one],[data-home],[data-moveto],[data-frole],[data-fs],[data-closeover],[data-close]");
+  const el = ev.target.closest("[data-tab],[data-act],[data-group],[data-open],[data-area],[data-scope],[data-rscope],[data-stab],[data-ntype],[data-toggle],[data-dellog],[data-leave],[data-delarea],[data-findname],[data-undeacon],[data-editlog],[data-etype],[data-qtype],[data-pick],[data-share],[data-fold],[data-foldall],[data-sound],[data-plan],[data-visit],[data-qkin],[data-nkin],[data-one],[data-home],[data-moveto],[data-frole],[data-fs],[data-closeover],[data-close]");
   if (!el) return;
   const d = el.dataset;
 
@@ -1941,6 +1949,7 @@ document.addEventListener("click", (ev) => {
   if (d.close) { if (ev.target === el) closeSheet(); return; }
   if (d.tab) { endPicking(); tab = d.tab; render(); window.scrollTo(0, 0); return; }
   if (d.open) { closeOver(); openPerson(d.open); return; }
+  if (d.group) { groupFilter = groupFilter === d.group ? "" : d.group; render(); return; }
   if (d.area !== undefined) { areaFilter = d.area; render(); return; }
   if (d.scope) { prayerScope = d.scope; render(); return; }
   if (d.rscope) { recordScope = d.rscope; render(); return; }
@@ -2004,6 +2013,7 @@ document.addEventListener("click", (ev) => {
     case "toggle-praying": prayingOnly = !prayingOnly; render(); break;
     case "add-person": {
       const p = addPerson("새 성도", areaFilter);
+      groupFilter = "";
       commit();
       openPerson(p.id);
       sheetTab = "정보";
