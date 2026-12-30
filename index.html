@@ -520,7 +520,6 @@ const familyOf = p => data.people.filter(x => x.id !== p.id && (p.family.include
 const homeAddress = p => (p.address || "").trim() || familyOf(p).map(x => (x.address || "").trim()).find(Boolean) || "";
 const addressLine = p => homeAddress(p) ? esc(homeAddress(p)) + ((p.address || "").trim() ? "" : " (가족 주소)") : "";
 const naverMap = a => "https://map.naver.com/p/search/" + encodeURIComponent(a);
-const appleRoute = a => "https://maps.apple.com/?daddr=" + encodeURIComponent(a);
 /* 같은 이름이 또 있으면 구역과 전화 끝자리를 붙인다 */
 function displayName(p) {
   if (!data.people.some(x => x.name === p.name && x.id !== p.id)) return label(p);
@@ -1665,7 +1664,8 @@ function paintSheet() {
         <label class="f">생년월일<input type="text" data-field="birth" value="${esc(p.birth)}" placeholder="1980-01-31"></label>
         <label class="f">구원생일<input type="text" data-field="saved" value="${esc(p.saved)}" placeholder="2005-03-20"></label>
         <label class="f">메모<textarea data-field="memo">${esc(p.memo)}</textarea></label>
-        ${p.photo ? '<button class="btn ghost" data-act="del-photo">사진 지우기</button>' : ""}
+        ${p.photo ? '<button class="btn ghost" data-act="del-photo">사진 지우기</button>'
+          : '<label class="btn ghost">사진 넣기<input type="file" id="photoFile" accept="image/*" hidden></label>'}
         <button class="btn bad" data-act="del-person">이 성도 삭제</button>
       </div></div>`;
   } else {
@@ -1705,15 +1705,14 @@ function paintSheet() {
             ${p.group ? `<span class="chip">${esc(p.group)}</span>` : ""}
             ${p.phone ? `<span class="chip">${esc(p.phone)}</span>` : ""}
             ${open ? `<span class="chip">기도 ${open}건</span>` : ""}
+            ${p.plan ? `<span class="chip">심방 예정 ${esc(p.plan)}</span>` : ""}
           </div>
           <div id="addrLine" class="addr">${addressLine(p)}</div>
         </div>
       </div>
-      <div class="calls"><button class="btn" style="flex:1;background:#fff;color:#0a2155" data-plan="${esc(p.id)}">${p.plan ? "심방 예정 " + esc(p.plan) : "심방 예정 잡기"}</button>
-        <label class="btn" style="flex:1;background:#fff;color:#0a2155">${p.photo ? "사진 바꾸기" : "사진 넣기"}<input type="file" id="photoFile" accept="image/*" hidden></label></div>
-      ${dialable(p.phone) ? `<div class="calls"><a class="btn" href="tel:${dialable(p.phone)}">전화</a><a class="btn" href="sms:${dialable(p.phone)}">문자</a></div>` : ""}
-      ${homeAddress(p) ? `<div class="calls"><a class="btn" target="_blank" rel="noopener noreferrer" href="${esc(naverMap(homeAddress(p)))}">네이버 지도</a>
-        <a class="btn" target="_blank" rel="noopener noreferrer" href="${esc(appleRoute(homeAddress(p)))}">애플 길찾기</a></div>` : ""}
+      ${dialable(p.phone) || homeAddress(p) ? `<div class="calls">
+        ${dialable(p.phone) ? `<a class="btn" href="tel:${dialable(p.phone)}">전화</a><a class="btn" href="sms:${dialable(p.phone)}">문자</a>` : ""}
+        ${homeAddress(p) ? `<a class="btn" target="_blank" rel="noopener noreferrer" href="${esc(naverMap(homeAddress(p)))}">지도</a>` : ""}</div>` : ""}
     </div>
     <div class="pills" style="margin-bottom:10px">
       ${["기록", "정보", "가족"].map(t => `<button class="pill" aria-pressed="${sheetTab === t}" data-stab="${t}">${t}</button>`).join("")}
