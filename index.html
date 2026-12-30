@@ -649,6 +649,93 @@ function parseVisitNote(raw) {
   out.prayers = prayerLines;
   return out;
 }
+/* 여러 사람이 적힌 모임 간증 노트. 모임 노트가 아니면 null. 맥 앱의 MeetingNoteReader 와 같은 규칙이다 */
+function parseMeetingNote(raw) {
+  const lines = (raw || "").normalize("NFC").split(/\r\n|\r|\n/)
+    .map(s => s.replace(/\*\*|\u2060/g, "").replace(/^\s*#+\s/, "").trim()).filter(Boolean);
+  if (!lines.length || /[가-힣][A-Za-z]?\s+심방(\s|\(|$)/.test(lines[0])) return null;
+  const out = { date: "", dated: false, area: "", entries: [], skipped: [] };
+  let closed = false;   // 기도 제목, 말씀 정리처럼 간증이 아닌 단락 안인지
+  lines.forEach(line => {
+    const bare = line.replace(/ /g, "");
+    if (/^\[?간증(나눔)?(\(.*\))?\]?:?$/.test(bare)) { closed = false; return; }
+    if (/^(날짜|일시|봉사부서|구역|장소)[^→]*[::]/.test(bare)) return;
+    if (/^\(.*(이어적|이어서|이어짐).*\)$/.test(bare) || /^\((왼쪽|오른쪽|다음)(단|면|쪽|장)?\)$/.test(bare)) return;
+    if (/^\[?(기도제목|기도부탁|말씀정리|말씀|광고|출처)\]?([::].*)?$/.test(bare)) { closed = true; out.skipped.push(line); return; }
+    if (closed) { out.skipped.push(line); return; }
+    const e = meetingEntry(line), last = out.entries[out.entries.length - 1];
+    if (e) out.entries.push(e);
+    else if (last) { last.text += (last.text ? "\n" : "") + line; last.line += "\n" + line; }
+    else out.skipped.push(line);
+  });
+  const marks = out.entries.filter(e => e.marked).length;
+  if (!marks && out.entries.length < 2) return null;
+  if (marks) out.entries.forEach(e => { if (!e.marked) e.unsure = true; });
+  out.entries.filter(e => !e.text).forEach(e => out.skipped.push(e.line));
+  out.entries = out.entries.filter(e => e.text);
+  if (!out.entries.length) return null;
+  out.entries.forEach((e, i) => { e.id = i; });
+  const found = findDate(raw);
+  out.dated = !!found;
+  out.date = found || today();
+  const m = lines.join("\n").match(/(?:^|[^0-9])([0-9]{3})\s*(?:조|구역)/);
+  out.area = m ? m[1] + "구역" : "";
+  return out;
+}
+/* "이정석b → '성실'에 대해" 를 이름과 내용으로 가른다 */
+function meetingEntry(line) {
+  const cut = line.match(/^(.{2,24}?)\s*(?:→|⇒|➔|➜|->|=>)\s*(.*)$/);
+  if (!cut) return null;
+  const head = cut[1].replace(/^([•·*○●□▪-]|[0-9]+\s*[.)])\s*/, "");
+  const clean = head.replace(/\s*(\[\s*[??]\s*\]|[\((]\s*[??]\s*[\))]|[??])/g, "");
+  const who = clean.match(/^([가-힣]{2,6}?)\s*([A-Za-z]{0,2})\s*(?:형제|자매|집사|장로)?님?$/);
+  return who ? { id: 0, name: who[1], text: cut[2], line, marked: !!who[2], unsure: clean !== head } : null;
+}
+/* 그 줄을 누구에게 넣을지. 확실하지 않으면 빈 글자 */
+function meetingChoice(e, m, choices) {
+  if (e.id in choices) return choices[e.id];
+  const r = matchName(e.name, m.area);
+  return r.kind === "found" ? r.id : r.kind === "ask" || e.unsure ? "" : "new";
+}
+/* 넣기 전에 무엇이 들어갈지 셈한다 */
+function meetingPlan(m, choices) {
+  const out = { items: [], waiting: 0, newNames: [] };
+  let last = null;
+  m.entries.forEach(e => {
+    const pick = meetingChoice(e, m, choices);
+    if (!pick) { out.waiting++; last = null; }
+    else if (pick === "skip") last = null;
+    else if (pick === "join") { if (last) last.text += "\n" + e.line; }
+    else {
+      last = { who: pick === "new" ? "" : pick, name: e.name, text: e.text };
+      out.items.push(last);
+      if (pick === "new" && !out.newNames.includes(e.name)) out.newNames.push(e.name);
+    }
+  });
+  return out;
+}
+function applyMeeting(m, choices) {
+  const plan = meetingPlan(m, choices), made = {};
+  let added = 0, already = 0;
+  if (plan.waiting || !plan.items.length) return "";
+  plan.items.forEach(it => {
+    let p = personById(it.who || made[it.name]);
+    if (!p) {
+      if (it.who) return;
+      p = addPerson(it.name, m.area);
+      made[it.name] = p.id;
+    }
+    // 같은 노트를 두 번 넣어도 한 번만 남는다
+    if (p.logs.some(l => l.type === "간증" && l.date === m.date && l.text === it.text)) { already++; return; }
+    p.logs.push({ k: uid(), type: "간증", date: m.date, text: it.text, done: false, at: nowISO() });
+    touchLogs(p);
+    added++;
+  });
+  const fresh = Object.keys(made).length;
+  if (fresh && m.area && !data.areas.includes(m.area)) { data.areas.push(m.area); data.settingsUpdatedAt = nowISO(); }
+  return "간증 " + added + "건을 넣었습니다." + (fresh ? " 새로 등록 " + fresh + "명." : "")
+    + (already ? " 이미 있던 " + already + "건은 넣지 않았습니다." : "");
+}
 /* 이름만으로는 누구인지 알 수 없어 골라야 하는 분들 */
 function unclearNames(v, choices) {
   const out = [], me = matchName(v.name, v.area);
@@ -1358,9 +1445,9 @@ function recordListHTML() {
 function viewRecords() {
   return `<div class="card">
       <input type="search" id="rq" placeholder="이름이나 내용 찾기" value="${esc(recordSearch)}" style="margin-bottom:11px">
-      <button class="btn" style="width:100%" data-act="import">에버노트 심방 노트 넣기</button>
+      <button class="btn" style="width:100%" data-act="import">노트 넣기 (심방 · 모임 간증)</button>
       <button class="btn ghost" style="width:100%;margin-top:8px" data-act="report">월 보고서</button>
-      <p class="tiny" style="margin:9px 0 0">에버노트 노트를 그대로 붙여넣으면 심방과 기도부탁으로 나눠 들어갑니다.</p>
+      <p class="tiny" style="margin:9px 0 0">심방 노트는 심방과 기도부탁으로, 여러 분이 적힌 모임 간증은 사람마다 간증으로 나눠 들어갑니다.</p>
       <div class="pills" style="margin-top:11px">
         ${["전체", "심방", "간증"].map(s => `<button class="pill" aria-pressed="${recordScope === s}" data-rscope="${s}">${s}</button>`).join("")}
       </div>
@@ -1638,14 +1725,15 @@ function paintSheet() {
 
 /* ───────── 에버노트 붙여넣기 화면 ───────── */
 function openImport() {
-  noteChoices = {}; paintPreview._v = null;
+  noteChoices = {}; noteArea = null; paintPreview._v = paintPreview._m = null;
   const host = document.getElementById("sheetHost");
   host.innerHTML = `<div class="sheet" data-close="1"><div class="inner">
     <div class="grab"></div>
     <div class="card">
-      <h2>에버노트 심방 노트 넣기</h2>
+      <h2>노트 넣기</h2>
+      <p class="tiny" style="margin:0 0 10px">한 분의 심방 노트도, ‘이름 → 내용’으로 적힌 모임 간증도 됩니다.</p>
       <div class="stack">
-        <textarea id="noteRaw" style="min-height:190px" placeholder="에버노트 노트의 제목과 내용을 그대로 붙여넣으세요"></textarea>
+        <textarea id="noteRaw" style="min-height:190px" placeholder="노트의 제목과 내용을 그대로 붙여넣으세요"></textarea>
         <button class="btn ghost" data-act="preview">읽어보기</button>
         <div id="preview"></div>
         <button class="btn" data-act="apply-note" disabled>넣기</button>
@@ -1654,9 +1742,50 @@ function openImport() {
     </div>
   </div></div>`;
 }
-let noteChoices = {};
+let noteChoices = {}, noteArea = null;   // noteArea: 고른 구역. null 이면 노트에서 읽은 구역
+function meetingHTML(m, read) {
+  const plan = meetingPlan(m, noteChoices), byName = (a, b) => a.name < b.name ? -1 : a.name > b.name ? 1 : 0;
+  const people = data.people.slice().sort(byName);
+  const opt = (v, t, on) => `<option value="${esc(v)}"${on ? " selected" : ""}>${esc(t)}</option>`;
+  const areas = data.areas.map(a => opt(a, a, a === m.area)).join("")
+    + (read && !data.areas.includes(read) ? opt(read, read + " (새 구역)", read === m.area) : "");
+  const rows = m.entries.map(e => {
+    const pick = meetingChoice(e, m, noteChoices), same = people.filter(p => p.name === e.name);
+    const one = p => opt(p.id, [label(p), p.area || "미지정", same.length > 1 && p.name === e.name ? p.phone : ""].filter(Boolean).join(" · "), p.id === pick);
+    const others = people.filter(p => p.name !== e.name), here = others.filter(p => m.area && p.area === m.area), rest = others.filter(p => !here.includes(p));
+    return `<div class="stack" style="border-top:1px solid var(--line);padding-top:12px">
+      <label class="f"><b>${esc(e.name)}</b><select data-mwho="${e.id}">${opt("", "고르세요", !pick)}${same.map(one).join("")}
+        ${opt("new", "새로 등록", pick === "new")}${e.id ? opt("join", "앞사람 글에 이어붙이기", pick === "join") : ""}${opt("skip", "넣지 않기", pick === "skip")}
+        ${here.length ? `<optgroup label="${esc(m.area)}">${here.map(one).join("")}</optgroup>` : ""}
+        ${rest.length ? `<optgroup label="그 밖의 분">${rest.map(one).join("")}</optgroup>` : ""}</select></label>
+      ${pick ? "" : `<b class="tiny" style="color:var(--t-pray)">${e.unsure ? "이름이 확실하지 않습니다." : "같은 이름이 있습니다."} 누구인지 골라 주세요.</b>`}
+      <div class="body" style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(e.text)}</div></div>`;
+  }).join("");
+  return `<div class="card" style="margin:0"><div class="stack">
+    <b>모임 간증 · ${plan.items.length}건</b>
+    <label class="f">구역<select data-marea="1">${opt("", "미지정", !m.area)}${areas}</select></label>
+    <div class="row"><span class="tiny" style="width:58px">날짜</span><span><span class="nw">${esc(m.date)}</span>${m.dated ? "" : " (노트에 날짜가 없어 오늘로)"}</span></div>
+    <p class="tiny" style="margin:0">이미 있는 분의 구역은 바뀌지 않습니다. 구역은 이름을 찾고 새 분을 등록할 때 씁니다.</p>
+    ${rows}
+    ${m.skipped.length ? `<div class="stack" style="border-top:1px solid var(--line);padding-top:12px"><b class="tiny">넣지 않는 줄</b><div class="tiny" style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(m.skipped.join("\n"))}</div></div>` : ""}
+    ${plan.waiting ? `<b style="color:var(--t-pray)">고르지 않은 이름이 ${plan.waiting}개 있습니다.</b>` : plan.newNames.length ? `<p class="tiny" style="margin:0">새로 등록 ${plan.newNames.length}명: ${esc(plan.newNames.join(", "))}</p>` : ""}
+  </div></div>`;
+}
 function paintPreview() {
   const raw = (document.getElementById("noteRaw") || {}).value || "";
+  const go = document.querySelector('[data-act="apply-note"]'), m = parseMeetingNote(raw);
+  paintPreview._m = paintPreview._v = null;
+  go.textContent = "넣기";
+  if (m) {
+    const read = m.area;
+    if (noteArea !== null) m.area = noteArea;
+    const plan = meetingPlan(m, noteChoices), can = !plan.waiting && plan.items.length > 0;
+    document.getElementById("preview").innerHTML = meetingHTML(m, read);
+    go.disabled = !can;
+    go.textContent = "간증 " + plan.items.length + "건 넣기";
+    paintPreview._m = can ? m : null;
+    return;
+  }
   const v = parseVisitNote(raw);
   const ok = v.name && (v.visit || v.prayers.length);
   const unclear = ok ? unclearNames(v, noteChoices) : [], ready = ok && unclear.every(u => noteChoices[u.name]);
@@ -1674,7 +1803,7 @@ function paintPreview() {
         ${unclear.map(u => `<label class="f">${esc(u.name)}<select data-who="${esc(u.name)}"><option value="">고르세요</option>
           ${u.people.map(p => `<option value="${esc(p.id)}"${noteChoices[u.name] === p.id ? " selected" : ""}>${esc([p.name, p.area || "미지정", p.phone].filter(Boolean).join(" · "))}</option>`).join("")}
           <option value="new"${noteChoices[u.name] === "new" ? " selected" : ""}>새로 등록</option></select></label>`).join("")}</div>` : ""}
-    </div>` : `<p class="muted">이름과 내용을 찾지 못했습니다. 제목에 “…s 심방”이 들어가 있는지 확인해 주세요.</p>`;
+    </div>` : `<p class="muted">이름과 내용을 찾지 못했습니다. 심방 노트는 제목에 “…s 심방”이, 모임 간증은 줄마다 “이름 → 내용”이 있는지 확인해 주세요.</p>`;
   document.querySelector('[data-act="apply-note"]').disabled = !ready;
   paintPreview._v = ready ? v : null;
 }
@@ -2361,9 +2490,14 @@ document.addEventListener("click", (ev) => {
     case "face": faceOpen(); break;
     case "forgot": forgotCode(); break;
     case "import": openImport(); break;
-    case "preview": noteChoices = {}; paintPreview(); break;
+    case "preview": noteChoices = {}; noteArea = null; paintPreview(); break;
     case "apply-note": {
-      const v = paintPreview._v;
+      const v = paintPreview._v, m = paintPreview._m;
+      if (m) {
+        const said = applyMeeting(m, noteChoices);
+        if (said) { closeSheet(); commit(said); }
+        break;
+      }
       if (!v) break;
       const id = applyVisit(v, noteChoices);
       closeSheet();
@@ -2460,6 +2594,12 @@ document.addEventListener("input", (ev) => {
   if (el.id === "pq") { prayerSearch = el.value; document.getElementById("results").innerHTML = prayerListHTML(); return; }
   if (el.id === "rq") { recordSearch = el.value; document.getElementById("results").innerHTML = recordListHTML(); return; }
   if (el.id === "cq") { cardSearch = el.value.trim(); document.getElementById("cardList").innerHTML = cardListHTML(); return; }
+  if (el.id === "noteRaw") {   // 글을 고치면 다시 읽어야 넣을 수 있다
+    document.getElementById("preview").innerHTML = "";
+    document.querySelector('[data-act="apply-note"]').disabled = true;
+    paintPreview._v = paintPreview._m = null;
+    return;
+  }
   if (el.id === "linkBox") { if (el.value.includes("gyogu:")) useLink(el.value); return; }
   if (el.id === "qName") { quick.q = el.value; document.getElementById("qPick").innerHTML = quickPickHTML(); return; }
   if (el.id === "qText") { quick.text = el.value; return; }
@@ -2489,6 +2629,8 @@ document.addEventListener("change", (ev) => {
   }
   if (el.dataset.card) { if (el.checked) cardPicked.add(el.dataset.card); else cardPicked.delete(el.dataset.card); paintCards(); return; }
   if (el.id === "qUrgent") { quick.urgent = el.checked; return; }
+  if (el.dataset.mwho) { noteChoices[el.dataset.mwho] = el.value; paintPreview(); return; }
+  if (el.dataset.marea) { noteArea = el.value; paintPreview(); return; }
   if (el.dataset.who) { noteChoices[el.dataset.who] = el.value; paintPreview(); return; }
   if (el.id === "rMonth" || el.id === "rArea" || el.id === "rDetail") {
     rep = { month: document.getElementById("rMonth").value, area: document.getElementById("rArea").value, detail: document.getElementById("rDetail").checked };
