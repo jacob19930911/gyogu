@@ -562,9 +562,13 @@ function officerName(team, index) {
   return o ? o.name : "";
 }
 /* 한 분으로 정해지면 b, s, d, e 표시를 붙인다 */
-function officerLabel(name, team) {
+function officerPerson(name, team) {
   const same = data.people.filter(p => p.name === name), here = same.filter(p => p.area === team), list = here.length ? here : same;
-  return list.length === 1 ? label(list[0]) : name;
+  return list.length === 1 ? list[0] : null;
+}
+function officerLabel(name, team) {
+  const p = officerPerson(name, team);
+  return p ? label(p) : name;
 }
 function setOfficer(team, index, title, name) {
   const at = data.officers.findIndex(x => x.team === team && x.index === index);
@@ -1054,11 +1058,6 @@ function upcomingOccasions(people, now) {
   return out.sort((a, b) => a.left - b.left || (a.person.id + a.kind < b.person.id + b.kind ? -1 : 1));
 }
 const lastVisit = p => p.logs.filter(l => l.type === "심방").map(l => l.date).sort().pop() || "";
-function longUnvisited(people) {
-  const limit = dayText(daysFrom(-60));
-  return people.map(p => ({ p, last: lastVisit(p) })).filter(x => x.last < limit && !x.p.plan)
-    .sort((a, b) => a.last < b.last ? -1 : a.last > b.last ? 1 : byName(a.p, b.p));
-}
 /* 오늘 기도할 다섯 분. 날마다 다음 다섯 분으로 넘어간다 */
 function todaysPrayer(people, now) {
   const list = people.filter(p => p.logs.some(l => l.type === "기도부탁" && !l.done && !l.urgent)).sort((a, b) => a.id < b.id ? -1 : 1);
@@ -1067,7 +1066,7 @@ function todaysPrayer(people, now) {
   return [0, 1, 2, 3, 4].map(i => list[(n * 5 + i) % list.length]);
 }
 function viewToday() {
-  const occ = upcomingOccasions(data.people), away = longUnvisited(data.people), pray = todaysPrayer(data.people);
+  const occ = upcomingOccasions(data.people), pray = todaysPrayer(data.people);
   const plans = data.people.filter(p => p.plan).sort((a, b) => a.plan < b.plan ? -1 : a.plan > b.plan ? 1 : byName(a, b)), now = today();
   const planBtn = p => `<button class="dial" data-plan="${esc(p.id)}" aria-label="${esc(p.name)}님 심방 날짜 정하기">${ICON_CAL}</button>`;
   const line = (p, note, right, strong, extra) => `<div class="line">${faceHTML(p, 36)}
@@ -1081,17 +1080,12 @@ function viewToday() {
     <div class="card"><h2>심방 예정</h2>
       ${plans.map(p => line(p, p.area || "미지정", p.plan + (p.plan === now ? " (오늘)" : p.plan < now ? " (지남)" : ""), p.plan <= now, planBtn(p))
           + `<div class="row" style="padding:0 0 10px 46px"><span class="tiny" style="flex:1">${rich(p.planNote)}</span>${homeAddress(p) ? `<a class="btn ghost sm" target="_blank" rel="noopener noreferrer" href="${esc(naverMap(homeAddress(p)))}">지도</a>` : ""}<button class="btn ghost sm" data-visit="${esc(p.id)}">심방 기록</button></div>`).join("")
-        || `<p class="muted" style="margin:0">달력 단추를 누르면 날짜를 정할 수 있습니다.</p>`}
+        || `<p class="muted" style="margin:0">잡아 둔 심방 예정이 없습니다.</p>`}
     </div>
     <div class="card"><h2>이번 주 구원생일</h2>
       ${occ.map(o => line(o.person, o.kind + (o.years ? " " + o.years + "주년" : ""),
           o.monthDay + " (" + (o.left === 0 ? "오늘" : o.left === 1 ? "내일" : o.left + "일 뒤") + ")", o.left === 0)).join("")
         || `<p class="muted" style="margin:0">앞으로 7일 안에는 없습니다.</p>`}
-    </div>
-    <div class="card"><h2>오래 뵙지 못한 분</h2>
-      ${away.slice(0, 5).map(x => line(x.p, x.p.area || "미지정", x.last ? "심방 " + x.last : "심방 기록 없음", false, planBtn(x.p))).join("")
-        || `<p class="muted" style="margin:0">모두 두 달 안에 심방했습니다.</p>`}
-      ${away.length > 5 ? `<p class="tiny" style="margin:8px 0 0">이 밖에 ${away.length - 5}명이 더 있습니다.</p>` : ""}
     </div>
     <div class="area-h">오늘 기도할 분<span class="tiny">날마다 다섯 분씩</span></div>
     ${pray.map(p => prayerCardHTML(p.logs.filter(l => l.type === "기도부탁" && !l.done && !l.urgent)
@@ -1183,8 +1177,8 @@ function viewOfficers() {
           const field = officerEdit
             ? `<input type="text" value="${esc(name)}" data-officer="${esc(team)}|${i}|${esc(title)}" placeholder="미정">`
             : (name
-                ? `<button class="nm" style="color:var(--accent)" data-findname="${esc(name)}" data-team="${esc(team)}">${esc(officerLabel(name, team))}</button>`
-                : `<span class="muted">미정</span>`);
+                ? `<button class="row" style="gap:9px;color:var(--accent)" data-findname="${esc(name)}" data-team="${esc(team)}">${faceHTML(officerPerson(name, team) || { name }, 34)}<span class="nm">${esc(officerLabel(name, team))}</span></button>`
+                : `<span style="width:34px;height:34px"></span><span class="muted">미정</span>`);
           return `<div class="row"><span class="tiny" style="width:68px;font-weight:700">${esc(title)}</span>${field}</div>`;
         }).join("")}
       </div>
