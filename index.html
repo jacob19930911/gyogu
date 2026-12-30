@@ -780,6 +780,10 @@ function mergeData(local, remote) {
 }
 
 let syncTimer = null, syncAgain = false;
+let synced = null;   // 마지막으로 서버와 맞춘 { stamp, text, token }
+/* 항목 차례와 상관없이 같은 내용이면 같은 글이 된다 */
+const canon = o => JSON.stringify(o, (k, v) => v && typeof v === "object" && !Array.isArray(v)
+  ? Object.fromEntries(Object.entries(v).sort((a, b) => (a[0] < b[0] ? -1 : 1))) : v);
 /* 글을 쓰는 중에 화면을 새로 그리면 쓰던 것이 사라진다 */
 function typingInMain() {
   const el = document.activeElement;
@@ -797,22 +801,36 @@ async function sync(quiet) {
   if (!signedIn()) { if (!quiet) toast("설정에서 로그인해 주세요."); return; }
   busy = true; paintSync();
   try {
-    const res = await api("/rest/v1/notebook?select=data,updated_at", { method: "GET" });
-    if (!res.ok) throw new Error("가져오지 못했습니다 (" + res.status + ")");
-    const rows = await res.json();
-    const remote = rows.length ? normalize(rows[0].data) : emptyData();
+    // 서버의 저장 시각과 이 기기의 내용이 지난번 그대로면 전체를 다시 주고받지 않는다
+    let same = false;
+    if (synced && synced.token === userId() && synced.text === canon(data)) {
+      const peek = await api("/rest/v1/notebook?select=updated_at", { method: "GET" });
+      const now = peek.ok ? await peek.json() : [];
+      same = now.length > 0 && now[0].updated_at === synced.stamp;
+    }
+    if (!same) {
+      const res = await api("/rest/v1/notebook?select=data,updated_at", { method: "GET" });
+      if (!res.ok) throw new Error("가져오지 못했습니다 (" + res.status + ")");
+      const rows = await res.json();
+      const remote = rows.length ? normalize(rows[0].data) : emptyData();
 
-    data = mergeData(data, remote);
-    saveLocal();
+      data = mergeData(data, remote);
+      saveLocal();
+      synced = null;
 
-    const push = await api("/rest/v1/notebook", {
-      method: "POST",
-      headers: { "Prefer": "resolution=merge-duplicates,return=minimal" },
-      body: JSON.stringify({ owner: userId(), data: data, device: "iPhone" })
-    });
-    if (!push.ok) {
-      const text = await push.text();
-      throw new Error("보내지 못했습니다 (" + push.status + ") " + text.slice(0, 120));
+      const text = canon(data);
+      let stamp = rows.length && text === canon(remote) ? rows[0].updated_at : "";
+      if (!stamp) {
+        const push = await api("/rest/v1/notebook?select=updated_at", {
+          method: "POST",
+          headers: { "Prefer": "resolution=merge-duplicates,return=representation" },
+          body: JSON.stringify({ owner: userId(), data: data, device: "iPhone" })
+        });
+        const reply = await push.text();
+        if (!push.ok) throw new Error("보내지 못했습니다 (" + push.status + ") " + reply.slice(0, 120));
+        try { stamp = JSON.parse(reply)[0].updated_at; } catch (e) {}
+      }
+      if (stamp) synced = { stamp, text, token: userId() };
     }
     conf.lastSync = nowISO();
     saveConf();
@@ -1091,7 +1109,8 @@ function viewPeople() {
   return html + `<div id="results">${peopleListHTML()}</div>
     ${data.people.length ? '<button class="btn ghost" style="width:100%;margin-bottom:8px" data-act="pick-start">여러 명 고르기 (구역 옮기기 · 가족 묶기)</button>' : ""}
     <button class="btn" style="width:100%" data-act="add-person">사람 추가</button>
-    <button class="btn ghost" style="width:100%;margin-top:8px" data-act="contacts">연락처에서 가져오기</button>`;
+    <button class="btn ghost" style="width:100%;margin-top:8px" data-act="contacts">연락처에서 가져오기</button>
+    <button class="btn ghost" style="width:100%;margin-top:8px" data-act="send-contacts">아이폰 연락처에 한 번에 넣기</button>`;
 }
 /* 여러 명 고르기. 찾기를 바꿔도 고른 분은 그대로 남는다 */
 let picking = false, picked = new Set(), famRoles = {};
@@ -1732,7 +1751,7 @@ function readVCards(text) {
     lines.push(s);
   }
   const plain = v => v.replace(/\\n/gi, " ").replace(/\\([,;:\\])/g, "$1").trim();
-  const split = v => v.replace(/\\;/g, "\u0001").split(";").map(x => plain(x.replace(/\u0001/g, ";")));
+  const split = v => v.replace(/\\\\/g, "\u0002").replace(/\\;/g, "\u0001").split(";").map(x => plain(x.replace(/\u0001/g, ";")).replace(/\u0002/g, "\\"));
   const out = [];
   let c = null;
   lines.forEach(line => {
@@ -1805,6 +1824,40 @@ function paintCards() {
   const go = document.getElementById("cardGo");
   go.disabled = !cardPicked.size; go.textContent = cardPicked.size + "명 가져오기";
 }
+/* ───────── 아이폰 연락처로 보내기 ───────── */
+let sendArea = "";
+const sendGroup = () => data.people.filter(p => !sendArea || p.area === sendArea);
+const sendable = list => list.filter(p => p.name && dialable(p.phone)).sort(byName);
+/* 이름, 번호, 구역 말고는 넣지 않는다 */
+function writeVCards(people) {
+  const safe = s => String(s).replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/[\r\n]+/g, " ");
+  return sendable(people).map(p => {
+    const phone = prettyPhone(p.phone);
+    return ["BEGIN:VCARD", "VERSION:3.0", "N:" + safe(p.name) + ";;;;", "FN:" + safe(p.name),
+      "ORG:" + safe("서초교구" + (p.area ? " " + p.area : "")),
+      "TEL;TYPE=" + (phone.startsWith("01") ? "CELL" : "HOME") + ":" + safe(phone), "END:VCARD"].map(l => l + "\r\n").join("");
+  }).join("");
+}
+function openSend() {
+  const all = sendGroup(), n = sendable(all).length, miss = all.length - n;
+  openOver(`<h2>아이폰 연락처에 넣기</h2><div class="stack">
+    <div class="pills">${[""].concat(data.areas).map(a => `<button class="pill" aria-pressed="${sendArea === a}" data-act="send-area" data-to="${esc(a)}">${esc(a || "전체")}</button>`).join("")}</div>
+    <p style="margin:0"><b>${n}명</b>을 넣습니다.${miss ? ` 번호가 없는 ${miss}명은 빠집니다.` : ""}</p>
+    <p class="muted" style="margin:0">아래 단추를 누르고 연락처를 고른 뒤 모두 추가를 누르세요. 이름, 전화번호, 구역만 들어갑니다. 아이폰에 이미 있는 분은 하나 더 생길 수 있습니다.</p>
+    <button class="btn" data-act="send-go"${n ? "" : " disabled"}>연락처 ${n}명 넣기</button>
+    <button class="btn ghost" data-act="close-over">닫기</button></div>`);
+}
+async function sendContacts() {
+  const file = new File([writeVCards(sendGroup())], "gyogu-contacts.vcf", { type: "text/vcard" });
+  if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    try { await navigator.share({ files: [file] }); return; }
+    catch (e) { if (e.name === "AbortError") return; }
+  }
+  const url = URL.createObjectURL(file), a = document.createElement("a");
+  a.href = url; a.download = file.name; a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
+
 /* 있는 분은 빈 칸만 채우고 적어 둔 것은 덮지 않는다 */
 function importCards(list, area) {
   let added = 0, filled = 0;
@@ -2061,6 +2114,9 @@ document.addEventListener("click", (ev) => {
       ids.forEach(i => all ? cardPicked.delete(i) : cardPicked.add(i));
       paintCards(); break;
     }
+    case "send-contacts": sendArea = ""; openSend(); break;
+    case "send-area": sendArea = d.to; openSend(); break;
+    case "send-go": sendContacts(); break;
     case "cards-go": {
       const n = importCards(cards.filter(c => cardPicked.has(c.id)), document.getElementById("cArea").value);
       cards = []; closeOver();
