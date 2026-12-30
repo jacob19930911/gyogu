@@ -1,0 +1,1087 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
+<title>교구 수첩</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="교구 수첩">
+<meta name="theme-color" content="#0a2155">
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%230a2155'/%3E%3Crect x='46' y='38' width='88' height='104' rx='10' fill='%23ffffff'/%3E%3Crect x='46' y='38' width='18' height='104' rx='6' fill='%232563eb'/%3E%3Crect x='76' y='64' width='44' height='7' rx='3.5' fill='%23c7d6f5'/%3E%3Crect x='76' y='84' width='44' height='7' rx='3.5' fill='%23c7d6f5'/%3E%3Crect x='76' y='104' width='28' height='7' rx='3.5' fill='%23c7d6f5'/%3E%3C/svg%3E">
+<style>
+:root{
+  --bg:#f4f7fc; --card:#fff; --ink:#152133; --sub:#60718c; --line:#dde5f2;
+  --accent:#2563eb; --deep:#0a2155; --mid:#113d8c; --on:#fff;
+  --gold:#f5b64a; --leaf:#26996f; --sky:#3f91d4; --bad:#c2456b;
+  --tabbar: calc(54px + env(safe-area-inset-bottom, 0px));
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root{--bg:#111823;--card:#1b2534;--ink:#eaf0f8;--sub:#9fb0c6;--line:#2c3a4e;
+        --accent:#6ea2ff;--deep:#07142e;--mid:#12294f;--on:#07142e;color-scheme:dark}
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;height:100%}
+body{
+  background:var(--bg);color:var(--ink);
+  font:16px/1.6 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;
+  word-break:keep-all;overscroll-behavior-y:none;
+}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;padding:0}
+[hidden]{display:none !important}
+
+/* 머리 */
+header{
+  position:sticky;top:0;z-index:20;
+  background:linear-gradient(135deg,var(--deep),var(--mid) 60%,var(--accent));
+  color:#fff;padding:calc(env(safe-area-inset-top,0px) + 14px) 16px 14px;
+}
+header h1{margin:0;font-size:20px;font-weight:800;letter-spacing:-.3px}
+header p{margin:3px 0 0;font-size:12px;opacity:.85}
+.hrow{display:flex;align-items:center;gap:10px}
+.hrow .grow{flex:1;min-width:0}
+.sync{
+  font-size:11px;font-weight:700;padding:6px 11px;border-radius:999px;
+  background:rgba(255,255,255,.2);color:#fff;white-space:nowrap
+}
+.sync.busy{opacity:.6}
+
+/* 본문 */
+main{padding:14px 14px calc(var(--tabbar) + 22px);max-width:720px;margin:0 auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:10px}
+.card h2{margin:0 0 10px;font-size:14px;font-weight:800;display:flex;align-items:center;gap:6px}
+.muted{color:var(--sub);font-size:13px}
+.tiny{font-size:11px;color:var(--sub)}
+.row{display:flex;align-items:center;gap:9px}
+.sp{flex:1}
+.stack{display:grid;gap:9px}
+
+/* 알약 */
+.pills{display:flex;gap:6px;overflow-x:auto;padding:2px 0;scrollbar-width:none}
+.pills::-webkit-scrollbar{display:none}
+.pill{
+  flex:none;font-size:12.5px;font-weight:700;padding:7px 13px;border-radius:999px;
+  background:var(--line);color:var(--sub)
+}
+.pill[aria-pressed=true]{background:var(--accent);color:#fff}
+
+/* 입력 */
+input[type=text],input[type=tel],input[type=date],input[type=email],input[type=password],input[type=search],select,textarea{
+  width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:11px;
+  background:var(--card);font-size:16px
+}
+textarea{resize:vertical;min-height:84px;line-height:1.55}
+label.f{display:grid;gap:4px;font-size:12px;font-weight:700;color:var(--sub)}
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  padding:11px 16px;border-radius:11px;background:var(--accent);color:#fff;
+  font-size:14px;font-weight:700;min-height:44px
+}
+.btn.ghost{background:var(--line);color:var(--ink)}
+.btn.bad{background:var(--bad)}
+.btn.sm{padding:7px 12px;min-height:34px;font-size:12.5px}
+.btn[disabled]{opacity:.45}
+
+/* 사람 */
+.person{display:flex;align-items:center;gap:11px;padding:11px 4px;border-bottom:1px solid var(--line);width:100%;text-align:left}
+.person:last-child{border-bottom:0}
+.face{
+  width:40px;height:40px;border-radius:50%;flex:none;display:grid;place-items:center;
+  color:#fff;font-weight:800;font-size:15px;object-fit:cover;overflow:hidden
+}
+.face img{width:100%;height:100%;object-fit:cover}
+.nm{font-weight:700;font-size:15px;line-height:1.3}
+.badge{
+  font-size:11px;font-weight:800;background:var(--gold);color:#3a2a06;
+  padding:2px 8px;border-radius:999px
+}
+.group{font-size:11.5px;font-weight:800;color:var(--accent);padding:12px 4px 5px}
+
+/* 기록 */
+.log{border-left:4px solid var(--line);border-radius:0 11px 11px 0;background:var(--card);
+     border-top:1px solid var(--line);border-right:1px solid var(--line);border-bottom:1px solid var(--line);
+     padding:11px 13px;margin-bottom:9px}
+.log.기도부탁{border-left-color:var(--gold)}
+.log.간증{border-left-color:var(--leaf)}
+.log.심방{border-left-color:var(--sky)}
+.log .meta{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-bottom:5px}
+.log .kind{font-size:11px;font-weight:800}
+.log .body{font-size:14.5px;white-space:pre-wrap;overflow-wrap:anywhere}
+.done{font-size:10.5px;font-weight:800;color:var(--leaf);background:rgba(38,153,111,.14);padding:2px 7px;border-radius:999px}
+
+/* 통계 */
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:9px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:13px;padding:12px}
+.stat b{display:block;font-size:24px;line-height:1.2;margin-top:3px}
+.bar{height:9px;border-radius:999px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--accent)}
+
+/* 아래 탭 */
+nav{
+  position:fixed;left:0;right:0;bottom:0;z-index:30;display:grid;grid-template-columns:repeat(5,1fr);
+  background:var(--card);border-top:1px solid var(--line);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+  backdrop-filter:saturate(180%) blur(12px)
+}
+nav button{padding:7px 2px 6px;display:grid;justify-items:center;gap:2px;color:var(--sub);font-size:10.5px;font-weight:700}
+nav button[aria-current=true]{color:var(--accent)}
+nav svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+nav .dot{position:absolute;transform:translate(14px,-4px);width:7px;height:7px;border-radius:50%;background:var(--gold)}
+
+/* 덮개 */
+.sheet{position:fixed;inset:0;z-index:50;background:rgba(10,20,40,.45);display:flex;align-items:flex-end}
+.sheet .inner{
+  background:var(--bg);width:100%;max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;
+  padding:16px 14px calc(env(safe-area-inset-bottom,0px) + 18px)
+}
+.grab{width:38px;height:4px;border-radius:999px;background:var(--line);margin:0 auto 12px}
+.detail-top{
+  background:linear-gradient(135deg,var(--mid),var(--accent));color:#fff;
+  border-radius:14px;padding:16px;margin-bottom:11px
+}
+.chip{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:700;
+      background:rgba(255,255,255,.22);padding:4px 9px;border-radius:999px;margin:3px 4px 0 0}
+.toast{
+  position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--tabbar) + 14px);
+  z-index:60;background:var(--deep);color:#fff;font-size:13px;font-weight:600;
+  padding:10px 16px;border-radius:999px;max-width:88%;text-align:center
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="hrow">
+    <div class="grow">
+      <h1 id="title">교구 수첩</h1>
+      <p id="sub">서초교구</p>
+    </div>
+    <button class="sync" id="syncBtn">동기화</button>
+  </div>
+</header>
+
+<main id="main"></main>
+
+<nav id="nav"></nav>
+<div id="sheetHost"></div>
+<div id="toastHost"></div>
+
+<script>
+"use strict";
+
+/* ───────── 기본값 ───────── */
+const LOG_TYPES = ["기도부탁", "간증", "심방"];
+const DEFAULT_AREAS = ["341구역", "342구역", "343구역", "344구역"];
+const DISTRICT_TITLES = ["교구장", "교구총무", "부총무"];
+const AREA_TITLES = ["구역장", "구역총무", "조장", "총무"];
+const KEY_DATA = "gyogu.data";
+const KEY_CONF = "gyogu.conf";
+
+const nowISO = () => new Date().toISOString();
+const today = () => {
+  const d = new Date(Date.now() - new Date().getTimezoneOffset() * 60000);
+  return d.toISOString().slice(0, 10);
+};
+const uid = () =>
+  (crypto.randomUUID ? crypto.randomUUID() : "p" + Date.now() + Math.random().toString(16).slice(2));
+
+function emptyData() {
+  return { people: [], officers: [], areas: DEFAULT_AREAS.slice(),
+           tombstones: {}, settingsUpdatedAt: nowISO() };
+}
+
+let data = emptyData();
+let conf = { url: "", key: "", email: "", token: "", refresh: "", lastSync: "" };
+let tab = "people";
+let busy = false;
+
+/* ───────── 저장 ───────── */
+function loadLocal() {
+  try {
+    const raw = localStorage.getItem(KEY_DATA);
+    if (raw) data = normalize(JSON.parse(raw));
+  } catch (e) { /* 읽지 못하면 빈 수첩으로 시작 */ }
+  try {
+    const raw = localStorage.getItem(KEY_CONF);
+    if (raw) conf = Object.assign(conf, JSON.parse(raw));
+  } catch (e) {}
+}
+function saveLocal() {
+  try { localStorage.setItem(KEY_DATA, JSON.stringify(data)); }
+  catch (e) { toast("이 기기에 저장하지 못했습니다."); }
+}
+function saveConf() {
+  try { localStorage.setItem(KEY_CONF, JSON.stringify(conf)); } catch (e) {}
+}
+function normalize(d) {
+  const out = Object.assign(emptyData(), d || {});
+  out.people = (out.people || []).map(p => Object.assign({
+    id: uid(), name: "", area: "", phone: "", birth: "", saved: "",
+    memo: "", photo: "", family: [], logs: [], updatedAt: nowISO()
+  }, p));
+  out.areas = (out.areas && out.areas.length) ? out.areas : DEFAULT_AREAS.slice();
+  out.officers = out.officers || [];
+  out.tombstones = out.tombstones || {};
+  out.settingsUpdatedAt = out.settingsUpdatedAt || nowISO();
+  return out;
+}
+
+/* ───────── 바꾸기 ───────── */
+function touch(person) { person.updatedAt = nowISO(); }
+function commit(message) {
+  saveLocal();
+  render();
+  if (message) toast(message);
+  queueSync();
+}
+function personById(id) { return data.people.find(p => p.id === id); }
+
+function addPerson(name, area) {
+  const p = { id: uid(), name: name || "새 성도", area: area || "", phone: "", birth: "",
+              saved: "", memo: "", photo: "", family: [], logs: [], updatedAt: nowISO() };
+  data.people.push(p);
+  return p;
+}
+function deletePerson(id) {
+  data.tombstones[id] = nowISO();
+  data.people = data.people.filter(p => p.id !== id);
+  data.people.forEach(p => {
+    if (p.family.includes(id)) { p.family = p.family.filter(x => x !== id); touch(p); }
+  });
+}
+function joinFamily(a, b) {
+  const group = new Set([a, b]);
+  [a, b].forEach(id => { const p = personById(id); if (p) p.family.forEach(x => group.add(x)); });
+  group.forEach(id => {
+    const p = personById(id);
+    if (!p) return;
+    p.family = Array.from(group).filter(x => x !== id && personById(x)).sort();
+    touch(p);
+  });
+}
+function leaveFamily(id) {
+  const me = personById(id);
+  if (me) { me.family = []; touch(me); }
+  data.people.forEach(p => {
+    if (p.family.includes(id)) { p.family = p.family.filter(x => x !== id); touch(p); }
+  });
+}
+function officerName(team, index) {
+  const o = data.officers.find(x => x.team === team && x.index === index);
+  return o ? o.name : "";
+}
+function setOfficer(team, index, title, name) {
+  const at = data.officers.findIndex(x => x.team === team && x.index === index);
+  if (at >= 0) { data.officers[at].name = name; data.officers[at].title = title; }
+  else data.officers.push({ team, index, title, name });
+  data.settingsUpdatedAt = nowISO();
+}
+function allLogs(kinds) {
+  const rows = [];
+  data.people.forEach(p => p.logs.forEach(l => {
+    if (kinds.includes(l.type)) rows.push({ person: p, log: l });
+  }));
+  rows.sort((a, b) => (a.log.date < b.log.date ? 1 : a.log.date > b.log.date ? -1 : 0));
+  return rows;
+}
+
+/* ───────── 에버노트 심방 노트 읽기 ───────── */
+function cleanName(raw) {
+  let s = (raw || "").trim();
+  while (s.length && /[A-Za-z]/.test(s[s.length - 1])) s = s.slice(0, -1);
+  return s.trim();
+}
+function stripBullet(line) {
+  let s = line.replace(/^[•·\-–*○●□▪]\s*/, "").trim();
+  s = s.replace(/^\d+\s*[.)]\s*/, "");
+  return s.trim();
+}
+function findDate(text) {
+  const m = text.match(/([12]\d{3})\s*[.\-/]\s*(\d{1,2})\s*[.\-/]\s*(\d{1,2})/);
+  if (!m) return "";
+  const pad = n => String(n).padStart(2, "0");
+  return m[1] + "-" + pad(+m[2]) + "-" + pad(+m[3]);
+}
+function findArea(text) {
+  const m = text.match(/(\d{2,4})\s*(조|구역)/);
+  return m ? m[1] + "구역" : "";
+}
+function parseVisitNote(raw) {
+  const out = { name: "", area: "", date: "", visit: "", prayers: [], family: [] };
+  const lines = (raw || "").replace(/\r\n/g, "\n").split("\n").map(s => s.trim());
+  const first = lines.findIndex(s => s);
+  if (first < 0) return out;
+  const title = lines[first];
+
+  out.date = findDate(title) || findDate(raw) || today();
+  out.area = findArea(raw);
+
+  const open = title.lastIndexOf("("), close = title.lastIndexOf(")");
+  if (open >= 0 && close > open) {
+    out.family = title.slice(open + 1, close).split(/[,、/]/).map(cleanName).filter(s => s.length >= 2);
+  }
+  const head = open >= 0 ? title.slice(0, open) : title;
+  const words = head.split(/\s+/).filter(Boolean);
+  const at = words.indexOf("심방");
+  if (at > 0) out.name = cleanName(words[at - 1]);
+  if (out.name.length < 2) {
+    for (const line of lines) {
+      if (findArea(line)) {
+        const parts = line.split(/\s+/).filter(Boolean);
+        const guess = cleanName(parts[parts.length - 1]);
+        if (guess.length >= 2) { out.name = guess; break; }
+      }
+    }
+  }
+
+  const visitLines = [], prayerLines = [];
+  let inPrayer = false;
+  for (let i = first + 1; i < lines.length; i++) {
+    const line = lines[i];
+    const bare = line.replace(/\s/g, "");
+    if (bare === "기도제목" || bare === "기도제목:" || bare === "기도" || bare === "기도부탁") { inPrayer = true; continue; }
+    const body = stripBullet(line);
+    if (!body) continue;
+    if (inPrayer) prayerLines.push(body);
+    else {
+      const isHeader = !visitLines.length && out.name && body.includes(out.name) && body.length <= out.name.length + 14;
+      if (!isHeader) visitLines.push("· " + body);
+    }
+  }
+  out.visit = visitLines.join("\n");
+  out.prayers = prayerLines;
+  return out;
+}
+function applyVisit(v) {
+  const find = (name, area) => {
+    let p = data.people.find(x => x.name === name);
+    if (!p) p = addPerson(name, area);
+    return p;
+  };
+  const me = find(v.name, v.area);
+  if (v.area) {
+    me.area = v.area;
+    if (!data.areas.includes(v.area)) { data.areas.push(v.area); data.settingsUpdatedAt = nowISO(); }
+  }
+  if (v.visit) me.logs.push({ k: uid(), type: "심방", date: v.date, text: v.visit, done: false });
+  v.prayers.forEach(t => me.logs.push({ k: uid(), type: "기도부탁", date: v.date, text: t, done: false }));
+  touch(me);
+  v.family.filter(n => n && n !== v.name).forEach(n => {
+    const other = find(n, v.area);
+    if (!other.area) other.area = v.area;
+    touch(other);
+    joinFamily(me.id, other.id);
+  });
+  return me.id;
+}
+
+/* ───────── Supabase ───────── */
+function configured() { return !!(conf.url && conf.key); }
+function signedIn() { return !!conf.token; }
+
+async function api(path, options, retry) {
+  const res = await fetch(conf.url.replace(/\/$/, "") + path, Object.assign({}, options, {
+    headers: Object.assign({
+      "apikey": conf.key,
+      "Authorization": "Bearer " + (conf.token || conf.key),
+      "Content-Type": "application/json"
+    }, (options && options.headers) || {})
+  }));
+  if (res.status === 401 && !retry && conf.refresh) {
+    const ok = await refreshToken();
+    if (ok) return api(path, options, true);
+  }
+  return res;
+}
+
+async function signIn(email, password) {
+  const res = await fetch(conf.url.replace(/\/$/, "") + "/auth/v1/token?grant_type=password", {
+    method: "POST",
+    headers: { "apikey": conf.key, "Content-Type": "application/json" },
+    body: JSON.stringify({ email, password })
+  });
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok || !json.access_token) {
+    throw new Error(json.error_description || json.msg || json.message || "로그인하지 못했습니다.");
+  }
+  conf.email = email;
+  conf.token = json.access_token;
+  conf.refresh = json.refresh_token || "";
+  saveConf();
+}
+async function refreshToken() {
+  try {
+    const res = await fetch(conf.url.replace(/\/$/, "") + "/auth/v1/token?grant_type=refresh_token", {
+      method: "POST",
+      headers: { "apikey": conf.key, "Content-Type": "application/json" },
+      body: JSON.stringify({ refresh_token: conf.refresh })
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok || !json.access_token) return false;
+    conf.token = json.access_token;
+    conf.refresh = json.refresh_token || conf.refresh;
+    saveConf();
+    return true;
+  } catch (e) { return false; }
+}
+function signOut() {
+  conf.token = ""; conf.refresh = "";
+  saveConf();
+}
+
+/* 두 수첩을 사람별로 최근 것만 남겨 합친다 */
+function mergeData(local, remote) {
+  const out = emptyData();
+  const byId = {};
+  (remote.people || []).forEach(p => { byId[p.id] = p; });
+  (local.people || []).forEach(p => {
+    const r = byId[p.id];
+    if (!r || (p.updatedAt || "") > (r.updatedAt || "")) byId[p.id] = p;
+  });
+
+  const tomb = Object.assign({}, remote.tombstones || {});
+  Object.entries(local.tombstones || {}).forEach(([id, t]) => {
+    if (!tomb[id] || t > tomb[id]) tomb[id] = t;
+  });
+
+  out.people = Object.values(byId).filter(p => {
+    const t = tomb[p.id];
+    return !(t && t >= (p.updatedAt || ""));
+  });
+  out.tombstones = tomb;
+
+  const localNewer = (local.settingsUpdatedAt || "") >= (remote.settingsUpdatedAt || "");
+  const src = localNewer ? local : remote;
+  out.areas = (src.areas && src.areas.length) ? src.areas.slice() : DEFAULT_AREAS.slice();
+  out.officers = (src.officers || []).slice();
+  out.settingsUpdatedAt = src.settingsUpdatedAt || nowISO();
+  return out;
+}
+
+let syncTimer = null;
+function queueSync() {
+  if (!configured() || !signedIn()) return;
+  clearTimeout(syncTimer);
+  syncTimer = setTimeout(() => sync(true), 2500);
+}
+
+async function sync(quiet) {
+  if (busy) return;
+  if (!configured()) { if (!quiet) toast("설정에서 Supabase 주소와 키를 먼저 넣어 주세요."); return; }
+  if (!signedIn()) { if (!quiet) toast("설정에서 로그인해 주세요."); return; }
+  busy = true; paintSync();
+  try {
+    const res = await api("/rest/v1/notebook?select=data,updated_at", { method: "GET" });
+    if (!res.ok) throw new Error("가져오지 못했습니다 (" + res.status + ")");
+    const rows = await res.json();
+    const remote = rows.length ? normalize(rows[0].data) : emptyData();
+
+    data = mergeData(data, remote);
+    saveLocal();
+
+    const push = await api("/rest/v1/notebook", {
+      method: "POST",
+      headers: { "Prefer": "resolution=merge-duplicates,return=minimal" },
+      body: JSON.stringify({ owner: userId(), data: data, device: "iPhone" })
+    });
+    if (!push.ok) {
+      const text = await push.text();
+      throw new Error("보내지 못했습니다 (" + push.status + ") " + text.slice(0, 120));
+    }
+    conf.lastSync = nowISO();
+    saveConf();
+    render();
+    if (!quiet) toast("동기화했습니다.");
+  } catch (e) {
+    if (!quiet) toast(String(e.message || e));
+  } finally {
+    busy = false; paintSync();
+  }
+}
+
+/* 토큰 안에 담긴 사용자 번호를 꺼낸다 */
+function userId() {
+  try {
+    const part = conf.token.split(".")[1];
+    const json = JSON.parse(decodeURIComponent(escape(atob(part.replace(/-/g, "+").replace(/_/g, "/")))));
+    return json.sub || "";
+  } catch (e) { return ""; }
+}
+
+/* ───────── 그리기 도우미 ───────── */
+const esc = s => String(s == null ? "" : s)
+  .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+function colorFor(name) {
+  const shades = ["#2a61bf", "#3885cc", "#4d70db", "#268c9e", "#6166c7", "#1f758f"];
+  let sum = 0;
+  for (const ch of String(name)) sum = (sum + ch.charCodeAt(0)) % 997;
+  return shades[sum % shades.length];
+}
+function faceHTML(p, size) {
+  const px = size || 40;
+  const style = `width:${px}px;height:${px}px;font-size:${Math.round(px * 0.38)}px`;
+  if (p.photo && p.photo.startsWith("data:image/")) {
+    return `<span class="face" style="${style}"><img src="${esc(p.photo)}" alt=""></span>`;
+  }
+  return `<span class="face" style="${style};background:${colorFor(p.name)}">${esc((p.name || "?").slice(0, 1))}</span>`;
+}
+function toast(text) {
+  const host = document.getElementById("toastHost");
+  host.innerHTML = `<div class="toast">${esc(text)}</div>`;
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => { host.innerHTML = ""; }, 2600);
+}
+function paintSync() {
+  const b = document.getElementById("syncBtn");
+  b.classList.toggle("busy", busy);
+  b.textContent = busy ? "…" : (signedIn() ? "동기화" : "연결");
+}
+
+/* ───────── 화면 ───────── */
+const TABS = [
+  { id: "officers", label: "임원",  icon: "M4 19a5 5 0 0110 0M9 7a2.5 2.5 0 11-5 0 2.5 2.5 0 015 0M15 7a2.5 2.5 0 103 2.4M14 19h6a4 4 0 00-4-4" },
+  { id: "people",   label: "성도",  icon: "M3 19a5 5 0 0110 0M11 7a3 3 0 11-6 0 3 3 0 016 0M16 11h5M16 15h5M16 19h5" },
+  { id: "prayer",   label: "기도",  icon: "M12 3c-1 4-3 5-3 8a3 3 0 006 0c0-3-2-4-3-8zM7 21h10" },
+  { id: "records",  label: "심방",  icon: "M5 4h11l3 3v13H5zM8 9h8M8 13h8M8 17h5" },
+  { id: "settings", label: "설정",  icon: "M12 9a3 3 0 100 6 3 3 0 000-6M5 12H3m18 0h-2M12 5V3m0 18v-2M7 7L5.5 5.5M18.5 18.5L17 17M17 7l1.5-1.5M5.5 18.5L7 17" }
+];
+
+function render() {
+  paintSync();
+  document.getElementById("nav").innerHTML = TABS.map(t => {
+    const open = t.id === "prayer" ? openPrayerCount() : 0;
+    return `<button data-tab="${t.id}" aria-current="${t.id === tab}">
+      <span style="position:relative"><svg viewBox="0 0 24 24"><path d="${t.icon}"/></svg>${open ? '<i class="dot"></i>' : ""}</span>
+      <span>${t.label}</span></button>`;
+  }).join("");
+  const sub = { officers: "교구와 구역 임원", people: "명단과 기록", prayer: "기도부탁 모아보기",
+                records: "심방과 간증", settings: "연결과 백업" }[tab];
+  document.getElementById("sub").textContent = "서초교구 · " + sub;
+
+  const main = document.getElementById("main");
+  if (tab === "officers") main.innerHTML = viewOfficers();
+  else if (tab === "people") main.innerHTML = viewPeople();
+  else if (tab === "prayer") main.innerHTML = viewPrayer();
+  else if (tab === "records") main.innerHTML = viewRecords();
+  else main.innerHTML = viewSettings();
+  main.scrollTop = 0;
+}
+
+function openPrayerCount() {
+  return data.people.reduce((n, p) => n + p.logs.filter(l => l.type === "기도부탁" && !l.done).length, 0);
+}
+
+/* 임원 */
+let officerEdit = false;
+function viewOfficers() {
+  const teams = [["교구", DISTRICT_TITLES]].concat(data.areas.map(a => [a, AREA_TITLES]));
+  const body = teams.map(([team, titles]) => `
+    <div class="card">
+      <h2>${esc(team)}</h2>
+      <div class="stack">
+        ${titles.map((title, i) => {
+          const name = officerName(team, i);
+          const field = officerEdit
+            ? `<input type="text" value="${esc(name)}" data-officer="${esc(team)}|${i}|${esc(title)}" placeholder="미정">`
+            : (name
+                ? `<button class="nm" style="color:var(--accent)" data-findname="${esc(name)}">${esc(name)}</button>`
+                : `<span class="muted">미정</span>`);
+          return `<div class="row"><span class="tiny" style="width:68px;font-weight:700">${esc(title)}</span>${field}</div>`;
+        }).join("")}
+      </div>
+    </div>`).join("");
+  return `<div class="row" style="margin-bottom:10px">
+      <button class="pill" aria-pressed="${officerEdit}" data-act="officer-edit">${officerEdit ? "다 고쳤어요" : "임원 수정"}</button>
+      <span class="sp"></span><span class="tiny">이름을 누르면 그 성도로 갑니다</span>
+    </div>${body}`;
+}
+
+/* 성도 */
+let search = "", areaFilter = "", prayingOnly = false;
+function visiblePeople() {
+  return data.people.filter(p => {
+    if (areaFilter && p.area !== areaFilter) return false;
+    if (prayingOnly && !p.logs.some(l => l.type === "기도부탁" && !l.done)) return false;
+    if (search) {
+      const hay = (p.name + " " + p.area + " " + p.phone).toLowerCase();
+      if (!hay.includes(search.toLowerCase())) return false;
+    }
+    return true;
+  }).sort((a, b) => {
+    const x = a.area || "힣", y = b.area || "힣";
+    if (x !== y) return x < y ? -1 : 1;
+    return a.name.localeCompare(b.name, "ko");
+  });
+}
+function viewPeople() {
+  const rows = visiblePeople();
+  const stats = summary();
+  let html = `
+    <div class="stats" style="margin-bottom:10px">
+      <div class="stat"><span class="tiny">전체 인원</span><b>${data.people.length}<span class="tiny"> 명</span></b></div>
+      <div class="stat"><span class="tiny">기도 중</span><b>${stats.open}<span class="tiny"> 건</span></b></div>
+      <div class="stat"><span class="tiny">응답된 기도</span><b>${stats.done}<span class="tiny"> 건</span></b></div>
+      <div class="stat"><span class="tiny">이번 달 심방</span><b>${stats.visits}<span class="tiny"> 회</span></b></div>
+    </div>
+    <div class="card">
+      <input type="search" id="q" placeholder="이름, 구역, 연락처" value="${esc(search)}">
+      <div class="pills" style="margin-top:9px">
+        <button class="pill" aria-pressed="${!areaFilter}" data-area="">전체</button>
+        ${data.areas.map(a => `<button class="pill" aria-pressed="${areaFilter === a}" data-area="${esc(a)}">${esc(a.replace("구역", ""))}</button>`).join("")}
+        <button class="pill" aria-pressed="${prayingOnly}" data-act="toggle-praying">기도 중</button>
+      </div>
+    </div>`;
+
+  if (!rows.length) {
+    html += `<div class="card"><p class="muted">${data.people.length ? "조건에 맞는 분이 없습니다." : "아직 등록된 분이 없습니다."}</p></div>`;
+  } else {
+    let last = null, body = "";
+    rows.forEach(p => {
+      const key = p.area || "미지정";
+      if (!areaFilter && key !== last) { body += `<div class="group">${esc(key)} · ${rows.filter(x => (x.area || "미지정") === key).length}명</div>`; last = key; }
+      const open = p.logs.filter(l => l.type === "기도부탁" && !l.done).length;
+      body += `<button class="person" data-open="${esc(p.id)}">
+        ${faceHTML(p)}
+        <span class="grow" style="flex:1;min-width:0">
+          <span class="nm">${esc(p.name)}</span><br>
+          <span class="tiny">${esc(p.phone || p.area || "미지정")}</span>
+        </span>
+        ${open ? `<span class="badge">${open}</span>` : ""}
+      </button>`;
+    });
+    html += `<div class="card">${body}</div>`;
+  }
+  html += `<button class="btn" style="width:100%" data-act="add-person">사람 추가</button>`;
+  return html;
+}
+function summary() {
+  const month = today().slice(0, 7);
+  let open = 0, done = 0, visits = 0;
+  data.people.forEach(p => p.logs.forEach(l => {
+    if (l.type === "기도부탁") { l.done ? done++ : open++; }
+    if (l.type === "심방" && l.date.startsWith(month)) visits++;
+  }));
+  return { open, done, visits };
+}
+
+/* 기도 */
+let prayerScope = "기도 중";
+function viewPrayer() {
+  const rows = allLogs(["기도부탁"]).filter(r => {
+    if (prayerScope === "기도 중" && r.log.done) return false;
+    if (prayerScope === "응답됨" && !r.log.done) return false;
+    if (areaFilter && r.person.area !== areaFilter) return false;
+    return true;
+  });
+  return `<div class="card">
+      <div class="pills">
+        ${["기도 중", "응답됨", "전체"].map(s => `<button class="pill" aria-pressed="${prayerScope === s}" data-scope="${s}">${s}</button>`).join("")}
+      </div>
+      <div class="pills" style="margin-top:7px">
+        <button class="pill" aria-pressed="${!areaFilter}" data-area="">전 구역</button>
+        ${data.areas.map(a => `<button class="pill" aria-pressed="${areaFilter === a}" data-area="${esc(a)}">${esc(a.replace("구역", ""))}</button>`).join("")}
+      </div>
+      <p class="tiny" style="margin:9px 0 0">${rows.length}건</p>
+    </div>
+    ${rows.length ? rows.map(r => logHTML(r, true)).join("") : `<div class="card"><p class="muted">해당하는 기도부탁이 없습니다.</p></div>`}`;
+}
+
+/* 심방 및 간증 */
+let recordScope = "전체";
+function viewRecords() {
+  const kinds = recordScope === "전체" ? ["심방", "간증"] : [recordScope];
+  const rows = allLogs(kinds).filter(r => !areaFilter || r.person.area === areaFilter);
+  return `<div class="card">
+      <button class="btn" style="width:100%" data-act="import">에버노트 심방 노트 넣기</button>
+      <p class="tiny" style="margin:9px 0 0">에버노트 노트를 그대로 붙여넣으면 심방과 기도부탁으로 나눠 들어갑니다.</p>
+      <div class="pills" style="margin-top:11px">
+        ${["전체", "심방", "간증"].map(s => `<button class="pill" aria-pressed="${recordScope === s}" data-rscope="${s}">${s}</button>`).join("")}
+      </div>
+      <div class="pills" style="margin-top:7px">
+        <button class="pill" aria-pressed="${!areaFilter}" data-area="">전 구역</button>
+        ${data.areas.map(a => `<button class="pill" aria-pressed="${areaFilter === a}" data-area="${esc(a)}">${esc(a.replace("구역", ""))}</button>`).join("")}
+      </div>
+      <p class="tiny" style="margin:9px 0 0">${rows.length}건</p>
+    </div>
+    ${rows.length ? rows.map(r => logHTML(r, true)).join("") : `<div class="card"><p class="muted">해당하는 기록이 없습니다.</p></div>`}`;
+}
+
+function logHTML(r, withPerson) {
+  const l = r.log, p = r.person;
+  const colors = { "기도부탁": "var(--gold)", "간증": "var(--leaf)", "심방": "var(--sky)" };
+  return `<div class="log ${esc(l.type)}">
+    <div class="meta">
+      ${withPerson ? `<button class="nm" style="font-size:13px;color:var(--accent)" data-open="${esc(p.id)}">${esc(p.name)}</button>
+                      <span class="tiny">${esc(p.area || "미지정")}</span>` : ""}
+      <span class="kind" style="color:${colors[l.type]}">${esc(l.type)}</span>
+      <span class="tiny">${esc(l.date)}</span>
+      ${l.done ? `<span class="done">응답됨</span>` : ""}
+      <span class="sp"></span>
+      ${l.type === "기도부탁"
+        ? `<button class="btn ghost sm" data-toggle="${esc(p.id)}|${esc(l.k)}">${l.done ? "기도 중으로" : "응답됨"}</button>` : ""}
+      <button class="btn ghost sm" data-dellog="${esc(p.id)}|${esc(l.k)}">지우기</button>
+    </div>
+    <div class="body">${esc(l.text)}</div>
+  </div>`;
+}
+
+/* 설정 */
+function viewSettings() {
+  const when = conf.lastSync ? new Date(conf.lastSync).toLocaleString("ko-KR") : "아직 없음";
+  return `
+  <div class="card">
+    <h2>Supabase 연결</h2>
+    <div class="stack">
+      <label class="f">프로젝트 주소 (Project URL)
+        <input type="text" id="sbUrl" value="${esc(conf.url)}" placeholder="https://xxxx.supabase.co" autocapitalize="off" autocorrect="off">
+      </label>
+      <label class="f">공개 키 (anon public key)
+        <input type="text" id="sbKey" value="${esc(conf.key)}" placeholder="eyJhbGci..." autocapitalize="off" autocorrect="off">
+      </label>
+      <button class="btn" data-act="save-conf">주소와 키 저장</button>
+      <p class="tiny">Supabase 대시보드 → Project Settings → API 에서 복사합니다. 공개 키는 공개해도 되는 값이고, 자료는 로그인한 본인만 볼 수 있습니다.</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>로그인</h2>
+    ${signedIn()
+      ? `<div class="stack">
+           <p class="muted">${esc(conf.email)} 으로 로그인되어 있습니다.</p>
+           <div class="row"><button class="btn" data-act="sync-now">지금 동기화</button>
+             <button class="btn ghost" data-act="signout">로그아웃</button></div>
+           <p class="tiny">마지막 동기화: ${esc(when)}</p>
+         </div>`
+      : `<div class="stack">
+           <label class="f">이메일<input type="email" id="sbEmail" value="${esc(conf.email)}" autocapitalize="off" autocorrect="off"></label>
+           <label class="f">비밀번호<input type="password" id="sbPass" autocomplete="current-password"></label>
+           <button class="btn" data-act="signin" ${configured() ? "" : "disabled"}>로그인</button>
+           <p class="tiny">Supabase 대시보드 → Authentication → Users 에서 미리 만들어 둔 계정으로 로그인합니다.</p>
+         </div>`}
+  </div>
+
+  <div class="card">
+    <h2>구역</h2>
+    <div class="stack">
+      ${data.areas.map((a, i) => `<div class="row">
+          <input type="text" value="${esc(a)}" data-areaname="${i}">
+          <span class="tiny" style="width:46px;text-align:right">${data.people.filter(p => p.area === a).length}명</span>
+          <button class="btn ghost sm" data-delarea="${esc(a)}">빼기</button>
+        </div>`).join("")}
+      <div class="row">
+        <input type="text" id="newArea" placeholder="새 구역 (예: 345구역)">
+        <button class="btn sm" data-act="add-area">추가</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>백업</h2>
+    <div class="stack">
+      <button class="btn ghost" data-act="export">백업 내용 만들기</button>
+      <textarea id="backup" readonly placeholder="만든 내용을 복사해 안전한 곳에 두세요"></textarea>
+      <label class="f">백업 붙여넣어 가져오기
+        <textarea id="restore" placeholder="맥 앱에서 내보낸 백업 내용을 붙여넣으세요"></textarea>
+      </label>
+      <button class="btn ghost" data-act="import-backup">가져오기</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>홈 화면에 두기</h2>
+    <p class="muted">사파리에서 이 쪽을 연 뒤 아래 공유 단추 → <b>홈 화면에 추가</b>를 누르면 앱처럼 쓸 수 있습니다.</p>
+  </div>`;
+}
+
+/* ───────── 사람 상세 ───────── */
+let sheetPerson = null, sheetTab = "기록";
+function openPerson(id) { sheetPerson = id; sheetTab = "기록"; paintSheet(); }
+function closeSheet() { sheetPerson = null; document.getElementById("sheetHost").innerHTML = ""; }
+
+function paintSheet() {
+  const host = document.getElementById("sheetHost");
+  const p = personById(sheetPerson);
+  if (!p) { host.innerHTML = ""; return; }
+  const open = p.logs.filter(l => l.type === "기도부탁" && !l.done).length;
+  const logs = p.logs.slice().sort((a, b) => (a.date < b.date ? 1 : -1));
+  const fam = p.family.map(personById).filter(Boolean);
+
+  let body = "";
+  if (sheetTab === "기록") {
+    body = `
+      <div class="card">
+        <h2>새 기록</h2>
+        <div class="stack">
+          <div class="pills">${LOG_TYPES.map(t => `<button class="pill" aria-pressed="${newLogType === t}" data-ntype="${t}">${t}</button>`).join("")}</div>
+          <input type="date" id="nDate" value="${esc(today())}">
+          <textarea id="nText" placeholder="내용을 적어 주세요"></textarea>
+          <button class="btn" data-act="save-log">기록 저장</button>
+        </div>
+      </div>
+      ${logs.length ? logs.map(l => logHTML({ person: p, log: l }, false)).join("")
+                    : `<div class="card"><p class="muted">아직 기록이 없습니다.</p></div>`}`;
+  } else if (sheetTab === "정보") {
+    body = `<div class="card"><div class="stack">
+        <label class="f">이름<input type="text" data-field="name" value="${esc(p.name)}"></label>
+        <label class="f">구역<select data-field="area">
+          <option value=""${p.area ? "" : " selected"}>미지정</option>
+          ${data.areas.map(a => `<option${a === p.area ? " selected" : ""}>${esc(a)}</option>`).join("")}
+          ${p.area && !data.areas.includes(p.area) ? `<option selected>${esc(p.area)}</option>` : ""}
+        </select></label>
+        <label class="f">연락처<input type="tel" data-field="phone" value="${esc(p.phone)}"></label>
+        <label class="f">생년월일<input type="text" data-field="birth" value="${esc(p.birth)}" placeholder="1980-01-31"></label>
+        <label class="f">구원생일<input type="text" data-field="saved" value="${esc(p.saved)}" placeholder="2005-03-20"></label>
+        <label class="f">메모<textarea data-field="memo">${esc(p.memo)}</textarea></label>
+        <button class="btn bad" data-act="del-person">이 성도 삭제</button>
+      </div></div>`;
+  } else {
+    body = `<div class="card"><div class="stack">
+        ${fam.length ? fam.map(m => `<div class="row">
+            ${faceHTML(m, 34)}<span class="nm" style="flex:1">${esc(m.name)}</span>
+            <button class="btn ghost sm" data-open="${esc(m.id)}">보기</button>
+            <button class="btn ghost sm" data-leave="${esc(m.id)}">해제</button>
+          </div>`).join("") : `<p class="muted">등록된 가족이 없습니다.</p>`}
+        <label class="f">가족 추가
+          <select id="kin"><option value="">이름 고르기</option>
+          ${data.people.filter(x => x.id !== p.id && !p.family.includes(x.id))
+              .sort((a, b) => a.name.localeCompare(b.name, "ko"))
+              .map(x => `<option value="${esc(x.id)}">${esc(x.name)} ${esc(x.area)}</option>`).join("")}
+          </select></label>
+      </div></div>`;
+  }
+
+  host.innerHTML = `<div class="sheet" data-close="1"><div class="inner">
+    <div class="grab"></div>
+    <div class="detail-top">
+      <div class="row">${faceHTML(p, 52)}
+        <div style="flex:1;min-width:0">
+          <div style="font-size:19px;font-weight:800">${esc(p.name || "이름 없음")}</div>
+          <div>
+            <span class="chip">${esc(p.area || "구역 미지정")}</span>
+            ${p.phone ? `<span class="chip">${esc(p.phone)}</span>` : ""}
+            ${open ? `<span class="chip">기도 ${open}건</span>` : ""}
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="pills" style="margin-bottom:10px">
+      ${["기록", "정보", "가족"].map(t => `<button class="pill" aria-pressed="${sheetTab === t}" data-stab="${t}">${t}</button>`).join("")}
+      <span class="sp"></span>
+      <button class="pill" data-act="close-sheet">닫기</button>
+    </div>
+    ${body}
+  </div></div>`;
+}
+
+/* ───────── 에버노트 붙여넣기 화면 ───────── */
+function openImport() {
+  const host = document.getElementById("sheetHost");
+  host.innerHTML = `<div class="sheet" data-close="1"><div class="inner">
+    <div class="grab"></div>
+    <div class="card">
+      <h2>에버노트 심방 노트 넣기</h2>
+      <div class="stack">
+        <textarea id="noteRaw" style="min-height:190px" placeholder="에버노트 노트의 제목과 내용을 그대로 붙여넣으세요"></textarea>
+        <button class="btn ghost" data-act="preview">읽어보기</button>
+        <div id="preview"></div>
+        <button class="btn" data-act="apply-note" disabled>넣기</button>
+        <button class="btn ghost" data-act="close-sheet">닫기</button>
+      </div>
+    </div>
+  </div></div>`;
+}
+function paintPreview() {
+  const raw = (document.getElementById("noteRaw") || {}).value || "";
+  const v = parseVisitNote(raw);
+  const ok = v.name && (v.visit || v.prayers.length);
+  document.getElementById("preview").innerHTML = ok ? `
+    <div class="card" style="margin:0">
+      <div class="stack">
+        <div class="row"><span class="tiny" style="width:58px">이름</span><b>${esc(v.name)}</b></div>
+        <div class="row"><span class="tiny" style="width:58px">구역</span><span>${esc(v.area || "미지정")}</span></div>
+        <div class="row"><span class="tiny" style="width:58px">날짜</span><span>${esc(v.date)}</span></div>
+        <div class="row"><span class="tiny" style="width:58px">가족</span><span>${esc(v.family.join(", ") || "없음")}</span></div>
+        <div class="row"><span class="tiny" style="width:58px">기도</span><span>${v.prayers.length}건</span></div>
+        <div class="body" style="white-space:pre-wrap;font-size:13.5px">${esc(v.visit || "심방 내용 없음")}</div>
+      </div>
+    </div>` : `<p class="muted">이름과 내용을 찾지 못했습니다. 제목에 “…s 심방”이 들어가 있는지 확인해 주세요.</p>`;
+  document.querySelector('[data-act="apply-note"]').disabled = !ok;
+  paintPreview._v = ok ? v : null;
+}
+
+/* ───────── 누르기 처리 ───────── */
+let newLogType = "기도부탁";
+
+document.addEventListener("click", (ev) => {
+  const el = ev.target.closest("[data-tab],[data-act],[data-open],[data-area],[data-scope],[data-rscope],[data-stab],[data-ntype],[data-toggle],[data-dellog],[data-leave],[data-delarea],[data-findname],[data-close]");
+  if (!el) return;
+  const d = el.dataset;
+
+  if (d.close && el.classList.contains("sheet")) { closeSheet(); return; }
+  if (d.tab) { tab = d.tab; render(); return; }
+  if (d.open) { openPerson(d.open); return; }
+  if (d.area !== undefined) { areaFilter = d.area; render(); return; }
+  if (d.scope) { prayerScope = d.scope; render(); return; }
+  if (d.rscope) { recordScope = d.rscope; render(); return; }
+  if (d.stab) { sheetTab = d.stab; paintSheet(); return; }
+  if (d.ntype) { newLogType = d.ntype; paintSheet(); return; }
+  if (d.findname) {
+    const p = data.people.find(x => x.name === d.findname);
+    if (p) openPerson(p.id); else toast("명단에 없는 이름입니다.");
+    return;
+  }
+  if (d.toggle) {
+    const [pid, k] = d.toggle.split("|");
+    const p = personById(pid), l = p && p.logs.find(x => x.k === k);
+    if (l) { l.done = !l.done; touch(p); commit(); if (sheetPerson) paintSheet(); }
+    return;
+  }
+  if (d.dellog) {
+    const [pid, k] = d.dellog.split("|");
+    const p = personById(pid);
+    if (p) { p.logs = p.logs.filter(x => x.k !== k); touch(p); commit("기록을 지웠습니다."); if (sheetPerson) paintSheet(); }
+    return;
+  }
+  if (d.leave) { leaveFamily(d.leave); commit(); paintSheet(); return; }
+  if (d.delarea) {
+    if (data.areas.length <= 1) return;
+    data.areas = data.areas.filter(a => a !== d.delarea);
+    data.people.forEach(p => { if (p.area === d.delarea) { p.area = ""; touch(p); } });
+    data.settingsUpdatedAt = nowISO();
+    commit("구역을 뺐습니다.");
+    return;
+  }
+
+  switch (d.act) {
+    case "officer-edit": officerEdit = !officerEdit; render(); break;
+    case "toggle-praying": prayingOnly = !prayingOnly; render(); break;
+    case "add-person": {
+      const p = addPerson("새 성도", areaFilter);
+      commit();
+      openPerson(p.id);
+      sheetTab = "정보";
+      paintSheet();
+      break;
+    }
+    case "close-sheet": closeSheet(); break;
+    case "import": openImport(); break;
+    case "preview": paintPreview(); break;
+    case "apply-note": {
+      const v = paintPreview._v;
+      if (!v) break;
+      const id = applyVisit(v);
+      closeSheet();
+      commit(v.name + "님의 심방 기록을 넣었습니다.");
+      openPerson(id);
+      break;
+    }
+    case "save-log": {
+      const p = personById(sheetPerson);
+      const text = (document.getElementById("nText").value || "").trim();
+      if (!p || !text) break;
+      p.logs.push({ k: uid(), type: newLogType, date: document.getElementById("nDate").value || today(), text, done: false });
+      touch(p);
+      commit("기록했습니다.");
+      paintSheet();
+      break;
+    }
+    case "del-person": {
+      const p = personById(sheetPerson);
+      if (!p) break;
+      if (!confirm(p.name + "님의 정보와 기록을 모두 지울까요? 되돌릴 수 없습니다.")) break;
+      deletePerson(p.id);
+      closeSheet();
+      commit("지웠습니다.");
+      break;
+    }
+    case "save-conf": {
+      conf.url = document.getElementById("sbUrl").value.trim();
+      conf.key = document.getElementById("sbKey").value.trim();
+      saveConf(); render(); toast("저장했습니다.");
+      break;
+    }
+    case "signin": {
+      const email = document.getElementById("sbEmail").value.trim();
+      const pass = document.getElementById("sbPass").value;
+      if (!email || !pass) { toast("이메일과 비밀번호를 넣어 주세요."); break; }
+      signIn(email, pass).then(() => { render(); toast("로그인했습니다."); return sync(false); })
+                         .catch(e => toast(String(e.message || e)));
+      break;
+    }
+    case "signout": signOut(); render(); toast("로그아웃했습니다."); break;
+    case "sync-now": sync(false); break;
+    case "add-area": {
+      const name = document.getElementById("newArea").value.trim();
+      if (!name || data.areas.includes(name)) break;
+      data.areas.push(name);
+      data.settingsUpdatedAt = nowISO();
+      commit("구역을 추가했습니다.");
+      break;
+    }
+    case "export": document.getElementById("backup").value = JSON.stringify(data); break;
+    case "import-backup": {
+      const raw = document.getElementById("restore").value.trim();
+      if (!raw) break;
+      try {
+        const parsed = JSON.parse(raw);
+        const incoming = Array.isArray(parsed) ? { people: parsed } : parsed;
+        const merged = mergeData(data, normalize(incoming));
+        data = merged;
+        commit("가져왔습니다.");
+      } catch (e) { toast("백업 내용을 읽을 수 없습니다."); }
+      break;
+    }
+  }
+});
+
+document.getElementById("syncBtn").addEventListener("click", () => {
+  if (!signedIn()) { tab = "settings"; render(); return; }
+  sync(false);
+});
+
+document.addEventListener("input", (ev) => {
+  const el = ev.target;
+  if (el.id === "q") { search = el.value; const at = el.selectionStart; render();
+    const again = document.getElementById("q"); if (again) { again.focus(); again.setSelectionRange(at, at); } return; }
+  if (el.dataset.field && sheetPerson) {
+    const p = personById(sheetPerson);
+    if (p) { p[el.dataset.field] = el.value; touch(p); saveLocal(); queueSync(); }
+    return;
+  }
+  if (el.dataset.officer) {
+    const [team, i, title] = el.dataset.officer.split("|");
+    setOfficer(team, Number(i), title, el.value);
+    saveLocal(); queueSync();
+    return;
+  }
+});
+
+document.addEventListener("change", (ev) => {
+  const el = ev.target;
+  if (el.id === "kin" && el.value && sheetPerson) { joinFamily(sheetPerson, el.value); commit(); paintSheet(); return; }
+  if (el.dataset.areaname !== undefined) {
+    const i = Number(el.dataset.areaname);
+    const old = data.areas[i], next = el.value.trim();
+    if (!next || next === old) { el.value = old; return; }
+    data.areas[i] = next;
+    data.people.forEach(p => { if (p.area === old) { p.area = next; touch(p); } });
+    data.officers.forEach(o => { if (o.team === old) o.team = next; });
+    data.settingsUpdatedAt = nowISO();
+    commit("구역 이름을 바꿨습니다.");
+  }
+});
+
+/* ───────── 시작 ───────── */
+loadLocal();
+render();
+if (configured() && signedIn()) sync(true);
+window.addEventListener("online", () => { if (configured() && signedIn()) sync(true); });
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden && configured() && signedIn()) sync(true);
+});
+</script>
+</body>
+</html>
