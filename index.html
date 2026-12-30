@@ -286,6 +286,10 @@ const DISTRICT_TITLES = ["교구장", "교구총무", "부총무"];
 const AREA_TITLES = ["구역장", "구역총무", "조장", "총무"];
 const FAMILY_ROLES = ["아버지", "어머니", "자녀"];   // 가족 안에서 보여 줄 차례
 const DEACON = "집사";
+const ELDER = "장로", SEXES = ["형제", "자매"];
+/* 이름 뒤에 붙는 표시: 장로 e, 집사 d, 형제 b, 자매 s. 찾거나 견줄 때는 name 을 쓴다 */
+const mark = p => p.duty === ELDER ? "e" : p.duty === DEACON ? "d" : p.sex === SEXES[0] ? "b" : p.sex === SEXES[1] ? "s" : "";
+const label = p => p.name && mark(p) ? p.name + "\u00a0" + mark(p) : p.name;
 const GROUPS = ["봉사회", "어머니회", "청년회"];
 const KEY_DATA = "gyogu.data";
 const KEY_CONF = "gyogu.conf";
@@ -330,7 +334,7 @@ function normalize(d) {
   const out = Object.assign(emptyData(), d || {});
   out.people = (out.people || []).map(p => Object.assign({
     id: uid(), name: "", area: "", phone: "", birth: "", saved: "",
-    memo: "", photo: "", family: [], role: "", duty: "", group: "", plan: "", planNote: "", address: "", logs: [], logGone: {}, updatedAt: nowISO(), infoAt: ""
+    memo: "", photo: "", family: [], role: "", duty: "", sex: "", group: "", plan: "", planNote: "", address: "", logs: [], logGone: {}, updatedAt: nowISO(), infoAt: ""
   }, p));
   out.areas = (out.areas && out.areas.length) ? out.areas : DEFAULT_AREAS.slice();
   out.officers = out.officers || [];
@@ -352,7 +356,7 @@ function personById(id) { return data.people.find(p => p.id === id); }
 
 function addPerson(name, area) {
   const p = { id: uid(), name: name || "새 성도", area: area || "", phone: "", birth: "",
-              saved: "", memo: "", photo: "", family: [], role: "", duty: "", group: "", plan: "", planNote: "", address: "", logs: [], logGone: {}, updatedAt: nowISO(), infoAt: nowISO() };
+              saved: "", memo: "", photo: "", family: [], role: "", duty: "", sex: "", group: "", plan: "", planNote: "", address: "", logs: [], logGone: {}, updatedAt: nowISO(), infoAt: nowISO() };
   data.people.push(p);
   return p;
 }
@@ -511,13 +515,13 @@ const naverMap = a => "https://map.naver.com/p/search/" + encodeURIComponent(a);
 const appleRoute = a => "https://maps.apple.com/?daddr=" + encodeURIComponent(a);
 /* 같은 이름이 또 있으면 구역과 전화 끝자리를 붙인다 */
 function displayName(p) {
-  if (!data.people.some(x => x.name === p.name && x.id !== p.id)) return p.name;
-  return p.name + " (" + [p.area || "미지정", dialable(p.phone).slice(-4)].filter(Boolean).join(" · ") + ")";
+  if (!data.people.some(x => x.name === p.name && x.id !== p.id)) return label(p);
+  return label(p) + " (" + [p.area || "미지정", dialable(p.phone).slice(-4)].filter(Boolean).join(" · ") + ")";
 }
 /* 명단에서는 붙인 글을 작게 두고 갈라지지 않게 한다 */
 function nameHTML(p) {
   const full = displayName(p);
-  return esc(p.name) + (full === p.name ? "" : ` <span class="tiny nw" style="color:inherit">${esc(full.slice(p.name.length + 1))}</span>`);
+  return esc(label(p)) + (full === label(p) ? "" : ` <span class="tiny nw" style="color:inherit">${esc(full.slice(label(p).length + 1))}</span>`);
 }
 /* 노트에 적힌 이름이 누구인지 가린다. 확실하지 않으면 묻는다 */
 function matchName(name, area, kin) {
@@ -1023,16 +1027,16 @@ function viewOfficers() {
 }
 function deaconsHTML(area) {
   const here = data.people.filter(p => p.area === area).sort(byName);
-  const list = here.filter(p => p.duty === DEACON), rest = here.filter(p => p.duty !== DEACON);
+  const list = here.filter(p => p.duty === DEACON), rest = here.filter(p => !p.duty);
   return `<div class="deacons">
     <span class="tiny" style="font-weight:700">집사 ${list.length}명</span>
     ${list.length ? `<div class="names">${list.map(p => `<span class="name">
-        <button class="row" style="gap:6px" data-open="${esc(p.id)}">${faceHTML(p, 26)}${esc(p.name)}</button>
+        <button class="row" style="gap:6px" data-open="${esc(p.id)}">${faceHTML(p, 26)}${esc(label(p))}</button>
         ${officerEdit ? `<button class="x" data-undeacon="${esc(p.id)}" aria-label="${esc(p.name)} 집사 명단에서 빼기">×</button>` : ""}
       </span>`).join("")}</div>`
       : `<p class="muted" style="margin:6px 0 0">등록된 집사가 없습니다.</p>`}
     ${officerEdit && rest.length ? `<select data-adddeacon="1" style="margin-top:9px"><option value="">집사 추가</option>
-      ${rest.map(p => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join("")}</select>` : ""}
+      ${rest.map(p => `<option value="${esc(p.id)}">${esc(label(p))}</option>`).join("")}</select>` : ""}
   </div>`;
 }
 
@@ -1091,7 +1095,7 @@ function pickBarHTML() {
   const list = chosen();
   return `<div class="in"><div class="row"><b class="nw">${list.length}명 고름</b><span class="sp"></span>
       <button class="link nw" data-act="pick-all">보이는 분 모두</button><button class="link nw" data-act="pick-end">닫기</button></div>
-    <div class="tiny names">${list.length ? list.map(p => esc(p.name)).join(", ") : "이름을 눌러 고르세요"}</div>
+    <div class="tiny names">${list.length ? list.map(p => esc(label(p))).join(", ") : "이름을 눌러 고르세요"}</div>
     <div class="row"><button class="btn ghost" data-act="pick-move"${list.length ? "" : " disabled"}>구역 옮기기</button>
       <button class="btn" data-act="pick-family"${list.length > 1 ? "" : " disabled"}>가족으로 묶기</button></div></div>`;
 }
@@ -1110,7 +1114,7 @@ function openFamilyMake() {
   openOver(`<h2>한 가족으로 묶기</h2><div class="stack">
     <p class="muted" style="margin:0">${people.length > chosen().length ? "고른 분과 이미 가족인 분도 함께 나옵니다. 모두 한 가족이 됩니다." : "역할을 눌러 정하세요. 정하지 않아도 묶을 수 있습니다."}</p>
     ${people.map(p => { const now = famRoles[p.id] === undefined ? p.role : famRoles[p.id]; return `<div>
-      <div class="row">${faceHTML(p, 32)}<span class="nm">${esc(p.name)}</span><span class="tiny nw">${esc(p.area || "미지정")}</span></div>
+      <div class="row">${faceHTML(p, 32)}<span class="nm">${esc(label(p))}</span><span class="tiny nw">${esc(p.area || "미지정")}</span></div>
       <div class="pills" style="margin-top:7px">${FAMILY_ROLES.map(r => `<button class="pill" aria-pressed="${now === r}" data-frole="${esc(p.id)}|${r}">${r}</button>`).join("")}</div></div>`; }).join("")}
     <button class="btn" data-act="family-go"${people.length > 1 ? "" : " disabled"}>${people.length}명 묶기</button>
     <button class="btn ghost" data-act="close-over">취소</button></div>`);
@@ -1146,7 +1150,7 @@ function personHTML(p) {
     ${picking ? `<span class="mark">${picked.has(p.id) ? "✓" : ""}</span>` : ""}
     ${faceHTML(p)}
     <span style="flex:1;min-width:0">
-      <span class="nm">${esc(p.name)}</span>${p.family.length && p.role ? `<span class="role">${esc(p.role)}</span>` : ""}<br>
+      <span class="nm">${esc(label(p))}</span>${p.family.length && p.role ? `<span class="role">${esc(p.role)}</span>` : ""}<br>
       <span class="tiny nw">${esc(p.phone || p.area || "미지정")}</span>
     </span>
     ${open ? `<span class="badge">${open}</span>` : ""}
@@ -1294,7 +1298,7 @@ function logHTML(r, withPerson) {
       <button class="btn ghost sm" data-editlog="${esc(p.id)}|${esc(l.k)}">고치기</button></span>
     </div>
     <div class="body">${rich(l.text)}</div>${answerHTML(l)}
-    ${mates.length ? `<div class="tiny" style="margin-top:4px">함께: ${mates.map(x => esc(x.name)).join(", ")}</div>` : ""}
+    ${mates.length ? `<div class="tiny" style="margin-top:4px">함께: ${mates.map(x => esc(label(x))).join(", ")}</div>` : ""}
   </div>`;
 }
 
@@ -1422,12 +1426,15 @@ function paintSheet() {
           ${data.areas.map(a => `<option${a === p.area ? " selected" : ""}>${esc(a)}</option>`).join("")}
           ${p.area && !data.areas.includes(p.area) ? `<option selected>${esc(p.area)}</option>` : ""}
         </select></label>
+        <label class="f">성별<select data-field="sex">
+          <option value="">미지정</option>${SEXES.map(s => `<option${p.sex === s ? " selected" : ""}>${s}</option>`).join("")}
+        </select></label>
         <label class="f">소속<select data-field="group">
           <option value="">없음</option>${GROUPS.map(g => `<option${p.group === g ? " selected" : ""}>${g}</option>`).join("")}
           ${p.group && !GROUPS.includes(p.group) ? `<option selected>${esc(p.group)}</option>` : ""}
         </select></label>
         <label class="f">직분<select data-field="duty">
-          <option value="">없음</option><option${p.duty === DEACON ? " selected" : ""}>${DEACON}</option>
+          <option value="">없음</option><option${p.duty === DEACON ? " selected" : ""}>${DEACON}</option><option${p.duty === ELDER ? " selected" : ""}>${ELDER}</option>
         </select></label>
         <label class="f">연락처<input type="tel" data-field="phone" value="${esc(p.phone)}"></label>
         <label class="f">주소<input type="text" data-field="address" value="${esc(p.address)}" placeholder="${esc(!p.address && homeAddress(p) ? "가족 주소: " + homeAddress(p) : "서울시 서초구 …")}"></label>
@@ -1440,9 +1447,9 @@ function paintSheet() {
   } else {
     body = `<div class="card"><div class="stack">
         ${fam.length ? `<div class="row">
-            ${faceHTML(p, 34)}<span class="nm" style="flex:1">${esc(p.name)}</span>${roleSelect(p)}</div>` : ""}
+            ${faceHTML(p, 34)}<span class="nm" style="flex:1">${esc(label(p))}</span>${roleSelect(p)}</div>` : ""}
         ${fam.length ? fam.map(m => `<div class="row" style="flex-wrap:wrap">
-            ${faceHTML(m, 34)}<span class="nm" style="flex:1">${esc(m.name)}</span>${roleSelect(m)}
+            ${faceHTML(m, 34)}<span class="nm" style="flex:1">${esc(label(m))}</span>${roleSelect(m)}
             <button class="btn ghost sm" data-open="${esc(m.id)}">보기</button>
             <button class="btn ghost sm" data-leave="${esc(m.id)}">해제</button>
           </div>`).join("") : `<p class="muted">등록된 가족이 없습니다.</p>`}
@@ -1450,7 +1457,7 @@ function paintSheet() {
           <select id="kin"><option value="">이름 고르기</option>
           ${data.people.filter(x => x.id !== p.id && !p.family.includes(x.id))
               .sort((a, b) => a.name.localeCompare(b.name, "ko"))
-              .map(x => `<option value="${esc(x.id)}">${esc(displayName(x) === x.name ? x.name + " " + x.area : displayName(x))}</option>`).join("")}
+              .map(x => `<option value="${esc(x.id)}">${esc(displayName(x) === label(x) ? label(x) + " " + x.area : displayName(x))}</option>`).join("")}
           </select></label>
       </div></div>`;
   }
@@ -1460,7 +1467,7 @@ function paintSheet() {
     <div class="detail-top">
       <div class="row">${faceHTML(p, 52)}
         <div style="flex:1;min-width:0">
-          <div style="font-size:calc(20px*var(--fs));font-weight:800">${esc(p.name || "이름 없음")}</div>
+          <div id="nameLine" style="font-size:calc(20px*var(--fs));font-weight:800">${esc(label(p) || "이름 없음")}</div>
           <div>
             <span class="chip">${esc(p.area || "구역 미지정")}</span>
             ${p.group ? `<span class="chip">${esc(p.group)}</span>` : ""}
@@ -1535,7 +1542,7 @@ function openAnswer(pid, k) {
   const p = personById(pid), l = p && p.logs.find(x => x.k === k);
   if (!l) return;
   editing = { pid, k, type: l.type };
-  openOver(`<h2>${esc(p.name)}님의 기도 응답</h2><div class="stack">
+  openOver(`<h2>${esc(label(p))}님의 기도 응답</h2><div class="stack">
     <p class="muted" style="margin:0">${rich(l.text)}</p>
     <label class="f">응답된 날<input type="date" id="aDate" value="${today()}"></label>
     <label class="f">어떻게 응답되었나요? (비워 두어도 됩니다)<textarea id="aText">${esc(l.answer)}</textarea></label>
@@ -1548,7 +1555,7 @@ function openPlan(pid) {
   const p = personById(pid);
   if (!p) return;
   editing = { pid };
-  openOver(`<h2>${esc(p.name)}님 심방 예정</h2><div class="stack">
+  openOver(`<h2>${esc(label(p))}님 심방 예정</h2><div class="stack">
     <label class="f">날짜<input type="date" id="pDate" value="${esc(p.plan || today())}"></label>
     <label class="f">시간, 장소<input type="text" id="pNote" placeholder="예: 오후 2시 댁" value="${esc(p.planNote)}"></label>
     <button class="btn" data-act="save-plan">저장</button>
@@ -1623,7 +1630,7 @@ function familyPickHTML(p, picked, attr) {
   const all = kin.every(x => picked.includes(x.id));
   return `<div><span class="tiny">함께 심방한 가족</span><div class="pills" style="margin-top:6px;flex-wrap:wrap">
     ${kin.length > 1 ? `<button class="pill" aria-pressed="${all}" data-${attr}="*">가족 모두</button>` : ""}
-    ${kin.map(x => `<button class="pill" aria-pressed="${picked.includes(x.id)}" data-${attr}="${esc(x.id)}">${esc(x.name)}</button>`).join("")}</div></div>`;
+    ${kin.map(x => `<button class="pill" aria-pressed="${picked.includes(x.id)}" data-${attr}="${esc(x.id)}">${esc(label(x))}</button>`).join("")}</div></div>`;
 }
 function flipKin(p, picked, id) {
   const all = familyOf(p).map(x => x.id);
@@ -1639,12 +1646,12 @@ function openEdit(pid, k) {
   const p = personById(pid), l = p && p.logs.find(x => x.k === k);
   if (!l) return;
   editing = { pid, k, type: l.type };
-  openOver(`<h2>${esc(p.name)}님의 기록 고치기</h2><div class="stack">
+  openOver(`<h2>${esc(label(p))}님의 기록 고치기</h2><div class="stack">
     ${kindPills(l.type, "data-etype")}
     <input type="date" id="eDate" value="${esc(l.date)}">
     <textarea id="eText" style="min-height:150px">${esc(l.text)}</textarea>
     ${l.done ? "" : urgentHTML("eUrgent", l.urgent).replace('<label class="check"', l.type === "기도부탁" ? '<label class="check"' : '<label class="check" hidden')}
-    ${companions(p, l).length ? `<p class="tiny" style="margin:0">함께: ${companions(p, l).map(x => esc(x.name)).join(", ")}<br>저장하면 이 가족의 기록도 같이 고쳐집니다. 지우기는 이분 것만 지웁니다.</p>` : ""}
+    ${companions(p, l).length ? `<p class="tiny" style="margin:0">함께: ${companions(p, l).map(x => esc(label(x))).join(", ")}<br>저장하면 이 가족의 기록도 같이 고쳐집니다. 지우기는 이분 것만 지웁니다.</p>` : ""}
     ${l.done ? `<label class="f">응답된 날<input type="date" id="eAnsAt" value="${esc(l.answeredAt)}"></label>
       <label class="f">응답 내용<textarea id="eAns" style="min-height:60px">${esc(l.answer)}</textarea></label>` : ""}
     <button class="btn" data-act="save-edit">저장</button>
@@ -1655,14 +1662,14 @@ function openEdit(pid, k) {
 function quickPickHTML() {
   const q = quick.q.trim();
   const list = data.people.filter(p => nameMatches(p.name, q)).sort(byName);
-  return list.slice(0, 30).map(p => `<button class="pill" data-pick="${esc(p.id)}">${esc(displayName(p) === p.name ? p.name + " " + p.area.replace("구역", "") : displayName(p))}</button>`).join("")
+  return list.slice(0, 30).map(p => `<button class="pill" data-pick="${esc(p.id)}">${esc(displayName(p) === label(p) ? label(p) + " " + p.area.replace("구역", "") : displayName(p))}</button>`).join("")
     + (q.length > 1 && !/^[ㄱ-ㅎ]+$/.test(q) ? `<button class="pill" aria-pressed="true" data-act="quick-new">${list.some(p => p.name === q) ? "+ 같은 이름의 다른 분 등록" : `+ ‘${esc(q)}’ 새로 등록`}</button>` : "");
 }
 function openQuick() {
   const p = personById(quick.pid);
   if (!p) quick.pid = "";
   openOver(`<h2>빠른 기록</h2><div class="stack">
-    ${p ? `<div class="row">${faceHTML(p, 36)}<span class="nm">${esc(p.name)}</span><span class="tiny">${esc(p.area || "미지정")}</span>
+    ${p ? `<div class="row">${faceHTML(p, 36)}<span class="nm">${esc(label(p))}</span><span class="tiny">${esc(p.area || "미지정")}</span>
              <span class="sp"></span><button class="btn ghost sm" data-act="quick-repick">다른 분</button></div>`
         : `<input type="search" id="qName" placeholder="이름을 적으세요" value="${esc(quick.q)}">
            <div class="pick" id="qPick">${quickPickHTML()}</div>`}
@@ -2249,6 +2256,7 @@ document.addEventListener("input", (ev) => {
   if (el.dataset.field && sheetPerson) {
     const p = personById(sheetPerson);
     if (p) { p[el.dataset.field] = el.value; touch(p); saveLocal(); queueSync(); }
+    if (p) document.getElementById("nameLine").textContent = label(p) || "이름 없음";
     if (p && el.dataset.field === "address") document.getElementById("addrLine").innerHTML = addressLine(p);
     return;
   }
