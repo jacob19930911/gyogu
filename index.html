@@ -159,6 +159,14 @@ nav .dot{position:absolute;transform:translate(14px,-4px);width:7px;height:7px;b
   background:var(--bg);width:100%;max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;
   padding:16px 14px calc(env(safe-area-inset-bottom,0px) + 18px)
 }
+.sheet .inner{overscroll-behavior:contain}
+/* 내려 읽어도 뒤로 단추가 늘 보인다 */
+.sheetbar{position:sticky;top:-16px;z-index:3;margin:-16px -14px 10px;padding:10px 14px 8px;background:var(--bg);border-bottom:1px solid var(--line);touch-action:none}
+.sheetbar .grab{margin-bottom:6px}
+.sheetbar .row{display:grid;grid-template-columns:1fr auto 1fr;gap:8px}
+.sheetbar .btn{justify-self:start;max-width:100%;min-height:44px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sheetbar .btn:last-child{justify-self:end}
+.sheetbar b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .grab{width:38px;height:4px;border-radius:999px;background:var(--line);margin:0 auto 12px}
 .detail-top{
   background:linear-gradient(135deg,var(--mid),var(--accent));color:#fff;
@@ -1409,8 +1417,61 @@ function viewSettings() {
 /* ───────── 사람 상세 ───────── */
 let sheetPerson = null, sheetTab = "기록";
 let logFilter = "전체";   // 성도 화면에서 골라 보는 기록
-function openPerson(id) { sheetPerson = id; sheetTab = "기록"; logFilter = "전체"; paintSheet(); }
-function closeSheet() { sheetPerson = null; document.getElementById("sheetHost").innerHTML = ""; render(); }
+let trail = [];           // 가족을 따라 들어온 길. 뒤로 가면 앞에 보던 분이 나온다
+let listY = 0;            // 성도를 열기 전 목록의 자리
+const sheetInner = () => document.querySelector("#sheetHost .inner");
+function openPerson(id) {
+  if (!sheetPerson) { trail = []; listY = window.scrollY; }
+  else if (sheetPerson !== id) trail.push({ id: sheetPerson, tab: sheetTab, filter: logFilter, y: sheetInner() ? sheetInner().scrollTop : 0 });
+  sheetPerson = id; sheetTab = "기록"; logFilter = "전체"; paintSheet();
+}
+function closeSheet() {
+  const back = !!sheetPerson;
+  sheetPerson = null; trail = []; document.getElementById("sheetHost").innerHTML = ""; render();
+  if (back) window.scrollTo(0, listY);
+}
+/* 한 걸음 뒤로: 위에 뜬 창 → 앞에 보던 분 → 목록 */
+function goBack() {
+  if (document.getElementById("overHost").innerHTML) {
+    // 빠른 기록에 쓰던 글은 남으므로 묻지 않는다
+    const typed = [...document.querySelectorAll("#overHost textarea")].some(t => !["qText", "qPrayer"].includes(t.id) && t.value !== t.defaultValue);
+    if (!typed || confirm("쓰던 글을 저장하지 않고 닫을까요?")) closeOver();
+    return;
+  }
+  trail = trail.filter(t => personById(t.id));
+  const was = trail.pop();
+  if (!was) { closeSheet(); return; }
+  sheetPerson = was.id; sheetTab = was.tab; logFilter = was.filter; paintSheet();
+  if (sheetInner()) sheetInner().scrollTop = was.y;
+}
+/* 아이폰의 ‘왼쪽 끝에서 밀어 뒤로’. 창이 떠 있는 동안 방문 기록을 한 칸 두고, 그 칸이 빠지면 한 걸음 뒤로 간다 */
+const layerOpen = () => !!(document.getElementById("sheetHost").innerHTML || document.getElementById("overHost").innerHTML);
+function holdBack() { if (layerOpen() && !(history.state && history.state.layer)) history.pushState({ layer: 1 }, ""); }
+history.scrollRestoration = "manual";
+window.addEventListener("popstate", () => {
+  if (history.state && history.state.layer) return;
+  if (layerOpen() && !document.getElementById("main").inert) goBack();
+  holdBack();
+});
+["sheetHost", "overHost"].forEach(id => new MutationObserver(holdBack).observe(document.getElementById(id), { childList: true }));
+/* 화면 가운데서 오른쪽으로 밀거나, 맨 위 줄을 아래로 밀어도 뒤로 간다 */
+let swipe = null;
+document.addEventListener("touchstart", (ev) => {
+  const t = ev.touches[0], el = ev.target;
+  swipe = null;
+  if (ev.touches.length !== 1 || !el.closest || !el.closest(".sheet")) return;
+  const bar = !!el.closest(".sheetbar,.grab");
+  // 왼쪽 끝은 아이폰이 맡고, 옆으로 넘기는 줄과 글 쓰는 칸은 건드리지 않는다
+  const side = t.clientX >= 30 && !!el.closest("#sheetHost") && !el.closest(".pills,input,textarea,select");
+  if (bar || side) swipe = { x: t.clientX, y: t.clientY, bar, side };
+}, { passive: true });
+document.addEventListener("touchcancel", () => { swipe = null; });
+document.addEventListener("touchend", (ev) => {
+  const s = swipe; swipe = null;
+  if (!s || ev.touches.length) return;
+  const t = ev.changedTouches[0], dx = t.clientX - s.x, dy = t.clientY - s.y;
+  if ((s.side && dx > 70 && dx > 2 * Math.abs(dy)) || (s.bar && dy > 60 && dy > Math.abs(dx))) goBack();
+}, { passive: true });
 
 function roleSelect(p) {
   return `<select data-role="${esc(p.id)}" aria-label="${esc(p.name)} 역할" style="width:auto;padding:7px 8px">
@@ -1478,8 +1539,16 @@ function paintSheet() {
       </div></div>`;
   }
 
+  // 같은 화면을 다시 그릴 때는 읽던 자리를 지킨다
+  const key = p.id + "|" + sheetTab, y = sheetInner() && host.dataset.key === key ? sheetInner().scrollTop : 0;
+  host.dataset.key = key;
+  const before = trail.length ? personById(trail[trail.length - 1].id) : null;
   host.innerHTML = `<div class="sheet" data-close="1"><div class="inner">
-    <div class="grab"></div>
+    <div class="sheetbar"><div class="grab"></div><div class="row">
+      <button class="btn ghost sm" data-act="sheet-back">‹ ${before ? esc(label(before)) : "뒤로"}</button>
+      <b id="nameBar">${esc(label(p) || "이름 없음")}</b>
+      ${before ? '<button class="btn ghost sm" data-act="close-sheet">닫기</button>' : "<span></span>"}
+    </div></div>
     <div class="detail-top">
       <div class="row">${faceHTML(p, 52)}
         <div style="flex:1;min-width:0">
@@ -1501,11 +1570,10 @@ function paintSheet() {
     </div>
     <div class="pills" style="margin-bottom:10px">
       ${["기록", "정보", "가족"].map(t => `<button class="pill" aria-pressed="${sheetTab === t}" data-stab="${t}">${t}</button>`).join("")}
-      <span class="sp"></span>
-      <button class="pill" data-act="close-sheet">닫기</button>
     </div>
     ${body}
   </div></div>`;
+  if (y) sheetInner().scrollTop = y;
 }
 
 /* ───────── 에버노트 붙여넣기 화면 ───────── */
@@ -2106,6 +2174,7 @@ document.addEventListener("click", (ev) => {
       break;
     }
     case "close-sheet": closeSheet(); break;
+    case "sheet-back": goBack(); break;
     case "close-over": closeOver(); break;
     case "undo": {
       const f = undoAction;
@@ -2331,7 +2400,7 @@ document.addEventListener("input", (ev) => {
   if (el.dataset.field && sheetPerson) {
     const p = personById(sheetPerson);
     if (p) { p[el.dataset.field] = el.value; touch(p); saveLocal(); queueSync(); }
-    if (p) document.getElementById("nameLine").textContent = label(p) || "이름 없음";
+    if (p) ["nameLine", "nameBar"].forEach(id => { document.getElementById(id).textContent = label(p) || "이름 없음"; });
     if (p && el.dataset.field === "address") document.getElementById("addrLine").innerHTML = addressLine(p);
     return;
   }
