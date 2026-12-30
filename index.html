@@ -1408,8 +1408,8 @@ function viewSettings() {
 
 /* ───────── 사람 상세 ───────── */
 let sheetPerson = null, sheetTab = "기록";
-const drafts = {};   // 아직 저장하지 않은 새 기록. 화면을 다시 그리거나 닫아도 남는다
-function openPerson(id) { sheetPerson = id; sheetTab = "기록"; paintSheet(); }
+let logFilter = "전체";   // 성도 화면에서 골라 보는 기록
+function openPerson(id) { sheetPerson = id; sheetTab = "기록"; logFilter = "전체"; paintSheet(); }
 function closeSheet() { sheetPerson = null; document.getElementById("sheetHost").innerHTML = ""; render(); }
 
 function roleSelect(p) {
@@ -1423,24 +1423,16 @@ function paintSheet() {
   if (!p) { host.innerHTML = ""; return; }
   const open = p.logs.filter(l => l.type === "기도부탁" && !l.done).length;
   const logs = p.logs.slice().sort((a, b) => isUrgent(b) - isUrgent(a) || (a.date < b.date ? 1 : -1));
+  const shown = logs.filter(l => logFilter === "전체" || l.type === logFilter);
   const fam = p.family.map(personById).filter(Boolean).sort(familyOrder);
 
   let body = "";
   if (sheetTab === "기록") {
     body = `
-      <div class="card">
-        <h2>새 기록</h2>
-        <div class="stack">
-          <div class="pills">${LOG_TYPES.map(t => `<button class="pill" aria-pressed="${newLogType === t}" data-ntype="${t}">${t}</button>`).join("")}</div>
-          <input type="date" id="nDate" value="${esc((drafts[p.id] || {}).date || today())}">
-          <textarea id="nText" placeholder="내용을 적어 주세요">${esc((drafts[p.id] || {}).text)}</textarea>
-          ${newLogType === "기도부탁" ? urgentHTML("nUrgent", (drafts[p.id] || {}).urgent) : ""}
-          ${newLogType === "심방" ? familyPickHTML(p, (drafts[p.id] || {}).with || [], "nkin") : ""}
-          <button class="btn" data-act="save-log">기록 저장</button>
-        </div>
-      </div>
-      ${logs.length ? logs.map(l => logHTML({ person: p, log: l }, false)).join("")
-                    : `<div class="card"><p class="muted">아직 기록이 없습니다.</p></div>`}`;
+      <button class="btn" style="width:100%;margin-bottom:10px" data-act="quick-here">＋ ${logFilter === "전체" ? "기록" : logFilter} 남기기</button>
+      <div class="pills" style="margin-bottom:10px">${["전체"].concat(LOG_TYPES).map(t => `<button class="pill" aria-pressed="${logFilter === t}" data-lfilter="${t}">${t} ${t === "전체" ? logs.length : logs.filter(l => l.type === t).length}</button>`).join("")}</div>
+      ${shown.length ? shown.map(l => logHTML({ person: p, log: l }, false)).join("")
+                     : `<div class="card"><p class="muted">${logFilter === "전체" ? "아직 기록이 없습니다." : "아직 " + logFilter + " 기록이 없습니다."}</p></div>`}`;
   } else if (sheetTab === "정보") {
     body = `<div class="card"><div class="stack">
         <label class="f">이름<input type="text" data-field="name" value="${esc(p.name)}"></label>
@@ -1642,8 +1634,28 @@ function openReport() {
       <p class="tiny" style="margin:0">‘응답’은 응답된 날을 적은 기도만 셉니다.</p></div>
     <div id="report">${reportHTML()}</div>`);
 }
-const newQuick = () => ({ pid: "", q: "", type: "기도부탁", date: today(), text: "", fromPlan: false, urgent: false, with: [] });
+const newQuick = () => ({ pid: "", q: "", area: "", type: "기도부탁", date: today(), text: "", prayer: "", fromPlan: false, urgent: false, with: [] });
 let quick = newQuick();   // 닫았다 다시 열어도 쓰던 글이 남는다
+const drafts = {};        // 쓰다 만 채 다른 분의 기록을 연 글
+/* 어느 분의 기록을 바로 연다. 그분께 쓰던 글이 있으면 이어서 쓴다 */
+function startQuick(preset) {
+  if (quick.pid !== preset.pid) {
+    if (quick.text.trim() || quick.prayer.trim()) drafts[quick.pid] = quick;
+    quick = drafts[preset.pid] || newQuick();
+    delete drafts[preset.pid];
+  }
+  if (quick.text.trim() || quick.prayer.trim()) delete preset.type;
+  Object.assign(quick, preset);
+  openQuick();
+}
+/* 요즘 기록을 남긴 분부터 */
+function recentPeople(n) {
+  const last = p => p.logs.reduce((m, l) => { const t = l.at || l.date; return t > m ? t : m; }, "");
+  return data.people.filter(p => p.logs.length).map(p => [last(p), p]).sort((a, b) => (a[0] < b[0] ? 1 : -1)).slice(0, n).map(x => x[1]);
+}
+/* 같은 내용을 또 적지 않도록 지난 기록을 보여 준다. 기도는 아직 응답되지 않은 것만 */
+const recap = (p, type) => p.logs.filter(l => l.type === type && !l.done).sort((a, b) => (a.date < b.date ? 1 : -1)).slice(0, type === "기도부탁" ? 2 : 1);
+const HINTS = { "기도부탁": "기도제목을 적어 주세요", "간증": "간증을 적어 주세요", "심방": "심방 때 나눈 이야기를 적어 주세요" };
 const kindPills = (now, attr) => `<div class="pills">${LOG_TYPES.map(t =>
   `<button class="pill" aria-pressed="${now === t}" ${attr}="${t}">${t}</button>`).join("")}</div>`;
 const urgentHTML = (id, on) => `<label class="check"><input type="checkbox" id="${id}"${on ? " checked" : ""}> 긴급 기도 (맨 위에 보입니다)</label>`;
@@ -1685,24 +1697,32 @@ function openEdit(pid, k) {
 }
 function quickPickHTML() {
   const q = quick.q.trim();
-  const list = data.people.filter(p => nameMatches(p.name, q)).sort(byName);
-  return list.slice(0, 30).map(p => `<button class="pill" data-pick="${esc(p.id)}">${esc(displayName(p) === label(p) ? label(p) + " " + p.area.replace("구역", "") : displayName(p))}</button>`).join("")
+  const recent = q || quick.area ? [] : recentPeople(8);
+  const list = recent.length ? recent : data.people.filter(p => nameMatches(p.name, q) && (!quick.area || p.area === quick.area)).sort(byName);
+  return (recent.length ? '<span class="tiny" style="width:100%">최근 기록한 분</span>' : "")
+    + list.slice(0, 40).map(p => `<button class="pill" data-pick="${esc(p.id)}">${esc(displayName(p) === label(p) ? label(p) + " " + p.area.replace("구역", "") : displayName(p))}</button>`).join("")
     + (q.length > 1 && !/^[ㄱ-ㅎ]+$/.test(q) ? `<button class="pill" aria-pressed="true" data-act="quick-new">${list.some(p => p.name === q) ? "+ 같은 이름의 다른 분 등록" : `+ ‘${esc(q)}’ 새로 등록`}</button>` : "");
 }
 function openQuick() {
-  const p = personById(quick.pid);
+  const p = personById(quick.pid), days = [["오늘", today()], ["어제", dayText(daysFrom(-1))]];
   if (!p) quick.pid = "";
+  const past = p ? recap(p, quick.type) : [];
   openOver(`<h2>빠른 기록</h2><div class="stack">
     ${p ? `<div class="row">${faceHTML(p, 36)}<span class="nm">${esc(label(p))}</span><span class="tiny">${esc(p.area || "미지정")}</span>
-             <span class="sp"></span><button class="btn ghost sm" data-act="quick-repick">다른 분</button></div>`
-        : `<input type="search" id="qName" placeholder="이름을 적으세요" value="${esc(quick.q)}">
+             <span class="sp"></span>${sheetPerson === p.id ? "" : '<button class="btn ghost sm" data-act="quick-person">기록 보기</button>'}<button class="btn ghost sm" data-act="quick-repick">다른 분</button></div>`
+        : `<input type="search" id="qName" placeholder="이름이나 초성을 적으세요" value="${esc(quick.q)}">
+           <div class="pills">${data.areas.map(a => `<button class="pill" aria-pressed="${quick.area === a}" data-qarea="${esc(a)}">${esc(a.replace("구역", ""))}</button>`).join("")}</div>
            <div class="pick" id="qPick">${quickPickHTML()}</div>`}
     ${kindPills(quick.type, "data-qtype")}
-    <input type="date" id="qDate" value="${esc(quick.date)}">
-    <textarea id="qText" style="min-height:120px" placeholder="내용을 적어 주세요">${esc(quick.text)}</textarea>
+    ${past.length ? `<div class="tiny" style="line-height:1.5">${past.map(l => `<div style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">지난 ${esc(l.type)} ${esc(l.date)} · ${esc(l.text)}</div>`).join("")}</div>` : ""}
+    <div class="row">${days.map(([n, d]) => `<button class="pill" aria-pressed="${quick.date === d}" data-qday="${d}">${n}</button>`).join("")}
+      <input type="date" id="qDate" style="flex:1;min-width:0" value="${esc(quick.date)}"></div>
+    <textarea id="qText" style="min-height:120px" placeholder="${HINTS[quick.type]}">${esc(quick.text)}</textarea>
     ${quick.type === "기도부탁" ? urgentHTML("qUrgent", quick.urgent) : ""}
+    ${quick.type === "심방" ? `<label class="f">함께 받은 기도제목 (없으면 비워 두세요)<textarea id="qPrayer" style="min-height:64px" placeholder="기도부탁으로 따로 저장됩니다">${esc(quick.prayer)}</textarea></label>` : ""}
     ${quick.type === "심방" && p ? familyPickHTML(p, quick.with, "qkin") : ""}
     <button class="btn" data-act="save-quick">저장</button>
+    ${sheetPerson ? "" : '<button class="btn ghost" data-act="save-quick-next">저장하고 다른 분 이어 쓰기</button>'}
     <button class="btn ghost" data-act="close-over">닫기</button>
   </div>`);
 }
@@ -1962,10 +1982,10 @@ function lockSettingsHTML() {
 }
 
 /* ───────── 누르기 처리 ───────── */
-let newLogType = "기도부탁";
+
 
 document.addEventListener("click", (ev) => {
-  const el = ev.target.closest("[data-tab],[data-act],[data-group],[data-open],[data-area],[data-scope],[data-rscope],[data-stab],[data-ntype],[data-toggle],[data-dellog],[data-leave],[data-delarea],[data-findname],[data-undeacon],[data-editlog],[data-etype],[data-qtype],[data-pick],[data-share],[data-fold],[data-foldall],[data-sound],[data-plan],[data-visit],[data-qkin],[data-nkin],[data-one],[data-home],[data-moveto],[data-frole],[data-fs],[data-closeover],[data-close]");
+  const el = ev.target.closest("[data-tab],[data-act],[data-group],[data-open],[data-area],[data-scope],[data-rscope],[data-stab],[data-lfilter],[data-qarea],[data-qday],[data-toggle],[data-dellog],[data-leave],[data-delarea],[data-findname],[data-undeacon],[data-editlog],[data-etype],[data-qtype],[data-pick],[data-share],[data-fold],[data-foldall],[data-sound],[data-plan],[data-visit],[data-qkin],[data-one],[data-home],[data-moveto],[data-frole],[data-fs],[data-closeover],[data-close]");
   if (!el) return;
   const d = el.dataset;
 
@@ -1998,11 +2018,9 @@ document.addEventListener("click", (ev) => {
   }
   if (d.pick) { quick.pid = d.pick; quick.with = []; openQuick(); return; }
   if (d.qkin) { quick.with = flipKin(personById(quick.pid), quick.with, d.qkin); openQuick(); return; }
-  if (d.nkin) {
-    const p = personById(sheetPerson), was = drafts[p.id] || {};
-    drafts[p.id] = Object.assign({ date: document.getElementById("nDate").value, text: document.getElementById("nText").value }, was, { with: flipKin(p, was.with || [], d.nkin) });
-    paintSheet(); return;
-  }
+  if (d.qarea) { quick.area = quick.area === d.qarea ? "" : d.qarea; openQuick(); return; }
+  if (d.qday) { quick.date = d.qday; openQuick(); return; }
+  if (d.lfilter) { logFilter = d.lfilter; paintSheet(); return; }
   if (d.fold || d.foldall) {
     const keys = d.fold ? [d.fold] : d.foldall.split("|"), all = keys.every(isFolded);
     ui.folded = ui.folded.filter(k => !keys.includes(k)).concat(all ? [] : keys);
@@ -2010,7 +2028,7 @@ document.addEventListener("click", (ev) => {
   }
   if (d.sound) { initial = initial === d.sound ? "" : d.sound; render(); return; }
   if (d.plan) { openPlan(d.plan); return; }
-  if (d.visit) { quick = Object.assign(newQuick(), { pid: d.visit, type: "심방", fromPlan: true }); openQuick(); return; }
+  if (d.visit) { startQuick({ pid: d.visit, type: "심방", fromPlan: true }); return; }
   if (d.share !== undefined) { sharePrayers(d.share); return; }
   if (d.fs) { ui.fs = Number(d.fs); saveUI(); loadUI(); render(); return; }
   if (d.close) { if (ev.target === el) closeSheet(); return; }
@@ -2021,7 +2039,7 @@ document.addEventListener("click", (ev) => {
   if (d.scope) { prayerScope = d.scope; render(); return; }
   if (d.rscope) { recordScope = d.rscope; render(); return; }
   if (d.stab) { sheetTab = d.stab; paintSheet(); return; }
-  if (d.ntype) { newLogType = d.ntype; paintSheet(); return; }
+
   if (d.findname) {
     const same = data.people.filter(x => x.name === d.findname), here = same.filter(x => x.area === d.team);
     const list = here.length ? here : same;
@@ -2097,17 +2115,24 @@ document.addEventListener("click", (ev) => {
       break;
     }
     case "quick": openQuick(); break;
+    case "quick-here": startQuick({ pid: sheetPerson, type: logFilter === "전체" ? "기도부탁" : logFilter }); break;
+    case "quick-person": { const id = quick.pid; closeOver(); openPerson(id); break; }
     case "quick-repick": quick.pid = ""; quick.with = []; quick.fromPlan = false; quick.q = ""; openQuick(); break;
-    case "quick-new": quick.pid = addPerson(quick.q.trim(), "").id; commit(); openQuick(); break;
-    case "save-quick": {
-      const p = personById(quick.pid), text = quick.text.trim();
+    case "quick-new": quick.pid = addPerson(quick.q.trim(), quick.area).id; commit(); openQuick(); break;
+    case "save-quick":
+    case "save-quick-next": {
+      const p = personById(quick.pid), text = quick.text.trim(), prayer = quick.type === "심방" ? quick.prayer.trim() : "";
       if (!p) { toast("누구의 기록인지 골라 주세요."); break; }
       if (!text) { toast("내용을 적어 주세요."); break; }
-      addLog(p, quick.type, quick.date || today(), text, quick);
-      if (quick.fromPlan && quick.type === "심방" && p.plan) { p.plan = ""; p.planNote = ""; touch(p); }
+      const was = quick;
+      addLog(p, was.type, was.date || today(), text, was);
+      if (prayer) addLog(p, "기도부탁", was.date || today(), prayer);
+      if (was.fromPlan && was.type === "심방" && p.plan) { p.plan = ""; p.planNote = ""; touch(p); }
       quick = newQuick();
-      closeOver();
+      if (d.act === "save-quick-next") { Object.assign(quick, { type: was.type, date: was.date, area: was.area }); openQuick(); }
+      else closeOver();
       commit(p.name + "님의 기록을 저장했습니다.");
+      if (sheetPerson) { if (logFilter !== was.type) logFilter = "전체"; paintSheet(); }
       break;
     }
     case "contacts": cards = []; cardPicked = new Set(); cardSearch = ""; openContacts(); break;
@@ -2217,16 +2242,6 @@ document.addEventListener("click", (ev) => {
       openPerson(id);
       break;
     }
-    case "save-log": {
-      const p = personById(sheetPerson);
-      const text = (document.getElementById("nText").value || "").trim();
-      if (!p || !text) break;
-      addLog(p, newLogType, document.getElementById("nDate").value || today(), text, drafts[p.id]);
-      delete drafts[p.id];
-      commit("기록했습니다.");
-      paintSheet();
-      break;
-    }
     case "del-person": {
       const p = personById(sheetPerson);
       if (!p) break;
@@ -2312,10 +2327,7 @@ document.addEventListener("input", (ev) => {
   if (el.id === "qName") { quick.q = el.value; document.getElementById("qPick").innerHTML = quickPickHTML(); return; }
   if (el.id === "qText") { quick.text = el.value; return; }
   if (el.id === "qDate") { quick.date = el.value; return; }
-  if ((el.id === "nText" || el.id === "nDate") && sheetPerson) {
-    drafts[sheetPerson] = Object.assign({}, drafts[sheetPerson], { text: document.getElementById("nText").value, date: document.getElementById("nDate").value });
-    return;
-  }
+  if (el.id === "qPrayer") { quick.prayer = el.value; return; }
   if (el.dataset.field && sheetPerson) {
     const p = personById(sheetPerson);
     if (p) { p[el.dataset.field] = el.value; touch(p); saveLocal(); queueSync(); }
@@ -2340,7 +2352,6 @@ document.addEventListener("change", (ev) => {
   }
   if (el.dataset.card) { if (el.checked) cardPicked.add(el.dataset.card); else cardPicked.delete(el.dataset.card); paintCards(); return; }
   if (el.id === "qUrgent") { quick.urgent = el.checked; return; }
-  if (el.id === "nUrgent") { drafts[sheetPerson] = Object.assign({ date: document.getElementById("nDate").value, text: document.getElementById("nText").value }, drafts[sheetPerson], { urgent: el.checked }); return; }
   if (el.dataset.who) { noteChoices[el.dataset.who] = el.value; paintPreview(); return; }
   if (el.id === "rMonth" || el.id === "rArea" || el.id === "rDetail") {
     rep = { month: document.getElementById("rMonth").value, area: document.getElementById("rArea").value, detail: document.getElementById("rDetail").checked };
