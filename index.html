@@ -8,24 +8,30 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="교구 수첩">
 <meta name="theme-color" content="#0a2155">
-<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%230a2155'/%3E%3Crect x='46' y='38' width='88' height='104' rx='10' fill='%23ffffff'/%3E%3Crect x='46' y='38' width='18' height='104' rx='6' fill='%232563eb'/%3E%3Crect x='76' y='64' width='44' height='7' rx='3.5' fill='%23c7d6f5'/%3E%3Crect x='76' y='84' width='44' height='7' rx='3.5' fill='%23c7d6f5'/%3E%3Crect x='76' y='104' width='28' height='7' rx='3.5' fill='%23c7d6f5'/%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
 <style>
+html{-webkit-text-size-adjust:100%}
 :root{
+  --fs:1;
   --bg:#f4f7fc; --card:#fff; --ink:#152133; --sub:#60718c; --line:#dde5f2;
   --accent:#2563eb; --deep:#0a2155; --mid:#113d8c; --on:#fff;
   --gold:#f5b64a; --leaf:#26996f; --sky:#3f91d4; --bad:#c2456b;
-  --tabbar: calc(54px + env(safe-area-inset-bottom, 0px));
+  --t-pray:#855400; --t-testi:#12704f; --t-visit:#1a66a6;
+  --tabbar: calc(58px*var(--fs) + env(safe-area-inset-bottom, 0px));
   color-scheme:light;
 }
 @media (prefers-color-scheme: dark){
   :root{--bg:#111823;--card:#1b2534;--ink:#eaf0f8;--sub:#9fb0c6;--line:#2c3a4e;
-        --accent:#6ea2ff;--deep:#07142e;--mid:#12294f;--on:#07142e;color-scheme:dark}
+        --accent:#6ea2ff;--deep:#07142e;--mid:#12294f;--on:#07142e;
+        --t-pray:#fac261; --t-testi:#6bd1a6; --t-visit:#80c2f7;color-scheme:dark}
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;padding:0;height:100%}
 body{
   background:var(--bg);color:var(--ink);
-  font:16px/1.6 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;
+  font:calc(16px*var(--fs))/1.6 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;
   word-break:keep-all;overscroll-behavior-y:none;
 }
 button,input,select,textarea{font:inherit;color:inherit}
@@ -38,22 +44,22 @@ header{
   background:linear-gradient(135deg,var(--deep),var(--mid) 60%,var(--accent));
   color:#fff;padding:calc(env(safe-area-inset-top,0px) + 14px) 16px 14px;
 }
-header h1{margin:0;font-size:20px;font-weight:800;letter-spacing:-.3px}
-header p{margin:3px 0 0;font-size:12px;opacity:.85}
+header h1{margin:0;font-size:calc(21px*var(--fs));font-weight:800;letter-spacing:-.3px}
+header p{margin:3px 0 0;font-size:calc(13.5px*var(--fs));opacity:.85}
 .hrow{display:flex;align-items:center;gap:10px}
 .hrow .grow{flex:1;min-width:0}
 .sync{
-  font-size:11px;font-weight:700;padding:6px 11px;border-radius:999px;
+  font-size:calc(12.5px*var(--fs));font-weight:700;padding:6px 11px;border-radius:999px;
   background:rgba(255,255,255,.2);color:#fff;white-space:nowrap
 }
 .sync.busy{opacity:.6}
 
 /* 본문 */
-main{padding:14px 14px calc(var(--tabbar) + 22px);max-width:720px;margin:0 auto}
+main{padding:14px 14px calc(var(--tabbar) + 86px);max-width:720px;margin:0 auto}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:10px}
-.card h2{margin:0 0 10px;font-size:14px;font-weight:800;display:flex;align-items:center;gap:6px}
-.muted{color:var(--sub);font-size:13px}
-.tiny{font-size:11px;color:var(--sub)}
+.card h2{margin:0 0 10px;font-size:calc(15px*var(--fs));font-weight:800;display:flex;align-items:center;gap:6px}
+.muted{color:var(--sub);font-size:calc(14.5px*var(--fs))}
+.tiny{font-size:calc(12.5px*var(--fs));color:var(--sub)}
 .row{display:flex;align-items:center;gap:9px}
 .sp{flex:1}
 .stack{display:grid;gap:9px}
@@ -62,26 +68,26 @@ main{padding:14px 14px calc(var(--tabbar) + 22px);max-width:720px;margin:0 auto}
 .pills{display:flex;gap:6px;overflow-x:auto;padding:2px 0;scrollbar-width:none}
 .pills::-webkit-scrollbar{display:none}
 .pill{
-  flex:none;font-size:12.5px;font-weight:700;padding:7px 13px;border-radius:999px;
+  flex:none;font-size:calc(14px*var(--fs));font-weight:700;padding:7px 13px;border-radius:999px;
   background:var(--line);color:var(--sub)
 }
-.pill[aria-pressed=true]{background:var(--accent);color:#fff}
+.pill[aria-pressed=true]{background:var(--accent);color:var(--on)}
 
 /* 입력 */
 input[type=text],input[type=tel],input[type=date],input[type=email],input[type=password],input[type=search],select,textarea{
   width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:11px;
-  background:var(--card);font-size:16px
+  background:var(--card);font-size:calc(17px*var(--fs))
 }
 textarea{resize:vertical;min-height:84px;line-height:1.55}
-label.f{display:grid;gap:4px;font-size:12px;font-weight:700;color:var(--sub)}
+label.f{display:grid;gap:4px;font-size:calc(13.5px*var(--fs));font-weight:700;color:var(--sub)}
 .btn{
   display:inline-flex;align-items:center;justify-content:center;gap:6px;
-  padding:11px 16px;border-radius:11px;background:var(--accent);color:#fff;
-  font-size:14px;font-weight:700;min-height:44px
+  padding:11px 16px;border-radius:11px;background:var(--accent);color:var(--on);white-space:nowrap;text-decoration:none;
+  font-size:calc(15px*var(--fs));font-weight:700;min-height:44px
 }
 .btn.ghost{background:var(--line);color:var(--ink)}
-.btn.bad{background:var(--bad)}
-.btn.sm{padding:7px 12px;min-height:34px;font-size:12.5px}
+.btn.bad{background:var(--bad);color:#fff}
+.btn.sm{padding:7px 12px;min-height:34px;font-size:calc(14px*var(--fs))}
 .btn[disabled]{opacity:.45}
 
 /* 사람 */
@@ -89,15 +95,32 @@ label.f{display:grid;gap:4px;font-size:12px;font-weight:700;color:var(--sub)}
 .person:last-child{border-bottom:0}
 .face{
   width:40px;height:40px;border-radius:50%;flex:none;display:grid;place-items:center;
-  color:#fff;font-weight:800;font-size:15px;object-fit:cover;overflow:hidden
+  color:#fff;font-weight:800;font-size:calc(16px*var(--fs));object-fit:cover;overflow:hidden
 }
 .face img{width:100%;height:100%;object-fit:cover}
-.nm{font-weight:700;font-size:15px;line-height:1.3}
+.nm{font-weight:700;font-size:calc(16px*var(--fs));line-height:1.3}
 .badge{
-  font-size:11px;font-weight:800;background:var(--gold);color:#3a2a06;
+  font-size:calc(12.5px*var(--fs));font-weight:800;background:var(--gold);color:#3a2a06;
   padding:2px 8px;border-radius:999px
 }
-.group{font-size:11.5px;font-weight:800;color:var(--accent);padding:12px 4px 5px}
+.group{font-size:calc(13px*var(--fs));font-weight:800;color:var(--accent);padding:12px 4px 5px}
+
+.fam{background:color-mix(in srgb,var(--accent) 8%,transparent);border-radius:12px;padding:7px 8px 2px;margin:6px -4px}
+.fam .fam-t{font-size:calc(13px*var(--fs));font-weight:700;color:var(--sub);padding:0 4px}
+.role{font-size:calc(13px*var(--fs));font-weight:700;color:var(--accent);margin-left:6px}
+
+/* 집사 */
+.deacons{border-top:1px solid var(--line);margin-top:12px;padding-top:11px}
+.names{display:flex;flex-wrap:wrap;gap:7px;margin-top:8px}
+.name{display:inline-flex;align-items:center;gap:6px;background:var(--bg);border:1px solid var(--line);
+      border-radius:999px;padding:4px 11px 4px 5px;font-size:calc(15px*var(--fs));font-weight:700;min-height:36px}
+.name .x{color:var(--sub);font-size:calc(18px*var(--fs));line-height:1;padding:6px 2px 6px 6px}
+
+/* 기도제목 */
+.area-h{display:flex;align-items:baseline;gap:7px;font-size:calc(16px*var(--fs));font-weight:800;color:var(--accent);margin:16px 4px 8px}
+.pray{border-top:1px solid var(--line);padding:10px 0;display:flex;gap:9px;align-items:flex-start}
+.pray:last-child{padding-bottom:0}
+.pray .body{font-size:calc(15.5px*var(--fs));white-space:pre-wrap;overflow-wrap:anywhere}
 
 /* 기록 */
 .log{border-left:4px solid var(--line);border-radius:0 11px 11px 0;background:var(--card);
@@ -107,25 +130,25 @@ label.f{display:grid;gap:4px;font-size:12px;font-weight:700;color:var(--sub)}
 .log.간증{border-left-color:var(--leaf)}
 .log.심방{border-left-color:var(--sky)}
 .log .meta{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-bottom:5px}
-.log .kind{font-size:11px;font-weight:800}
-.log .body{font-size:14.5px;white-space:pre-wrap;overflow-wrap:anywhere}
-.done{font-size:10.5px;font-weight:800;color:var(--leaf);background:rgba(38,153,111,.14);padding:2px 7px;border-radius:999px}
+.log .kind{font-size:calc(12.5px*var(--fs));font-weight:800}
+.log .body{font-size:calc(15.5px*var(--fs));white-space:pre-wrap;overflow-wrap:anywhere}
+.done{font-size:calc(12px*var(--fs));font-weight:800;color:var(--t-testi);background:rgba(38,153,111,.14);white-space:nowrap;padding:2px 7px;border-radius:999px}
 
 /* 통계 */
 .stats{display:grid;grid-template-columns:repeat(2,1fr);gap:9px}
 .stat{background:var(--card);border:1px solid var(--line);border-radius:13px;padding:12px}
-.stat b{display:block;font-size:24px;line-height:1.2;margin-top:3px}
+.stat b{display:block;font-size:calc(25px*var(--fs));line-height:1.2;margin-top:3px}
 .bar{height:9px;border-radius:999px;background:var(--line);overflow:hidden}
 .bar i{display:block;height:100%;background:var(--accent)}
 
 /* 아래 탭 */
 nav{
-  position:fixed;left:0;right:0;bottom:0;z-index:30;display:grid;grid-template-columns:repeat(5,1fr);
+  position:fixed;left:0;right:0;bottom:0;z-index:30;display:grid;grid-template-columns:repeat(6,1fr);
   background:var(--card);border-top:1px solid var(--line);
   padding-bottom:env(safe-area-inset-bottom,0px);
   backdrop-filter:saturate(180%) blur(12px)
 }
-nav button{padding:7px 2px 6px;display:grid;justify-items:center;gap:2px;color:var(--sub);font-size:10.5px;font-weight:700}
+nav button{padding:7px 2px 6px;display:grid;justify-items:center;gap:2px;color:var(--sub);font-size:calc(12px*var(--fs));font-weight:700}
 nav button[aria-current=true]{color:var(--accent)}
 nav svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 nav .dot{position:absolute;transform:translate(14px,-4px);width:7px;height:7px;border-radius:50%;background:var(--gold)}
@@ -141,13 +164,93 @@ nav .dot{position:absolute;transform:translate(14px,-4px);width:7px;height:7px;b
   background:linear-gradient(135deg,var(--mid),var(--accent));color:#fff;
   border-radius:14px;padding:16px;margin-bottom:11px
 }
-.chip{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:700;
-      background:rgba(255,255,255,.22);padding:4px 9px;border-radius:999px;margin:3px 4px 0 0}
+.chip{display:inline-flex;align-items:center;gap:4px;font-size:calc(13px*var(--fs));font-weight:700;
+      background:rgba(255,255,255,.22);padding:4px 9px;border-radius:999px;margin:3px 4px 0 0;white-space:nowrap}
 .toast{
   position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--tabbar) + 14px);
-  z-index:60;background:var(--deep);color:#fff;font-size:13px;font-weight:600;
+  z-index:60;background:var(--deep);color:#fff;font-size:calc(14.5px*var(--fs));font-weight:600;
   padding:10px 16px;border-radius:999px;max-width:88%;text-align:center
 }
+
+.fold{display:flex;align-items:center;gap:7px;flex:1;min-width:0;text-align:left;color:var(--accent);font-weight:800;min-height:40px;white-space:nowrap}
+.fold::before{content:"▾";width:1em;transition:transform .15s}
+.fold[aria-expanded=false]::before{transform:rotate(-90deg)}
+.foldrow{display:flex;align-items:center;gap:8px}
+.link{color:var(--accent);font-weight:700;font-size:calc(14px*var(--fs));padding:8px 4px;white-space:nowrap}
+.sounds{display:flex;gap:5px;overflow-x:auto;margin-top:9px;scrollbar-width:none}
+.sounds button{flex:1 0 auto;min-width:34px;height:38px;border-radius:9px;color:var(--accent);font-weight:800;
+  background:color-mix(in srgb,var(--accent) 9%,transparent)}
+.sounds button[aria-pressed=true]{background:var(--accent);color:var(--on)}
+.answer{color:var(--t-testi);font-weight:600;margin-top:4px;overflow-wrap:anywhere}
+
+/* 보고서 */
+#report{background:#fff;color:#000;border-radius:12px;padding:18px 14px}
+#report h1{font-size:calc(19px*var(--fs));margin:0;color:#123d99}
+#report h3{font-size:calc(15px*var(--fs));margin:18px 0 6px;color:#123d99}
+#report table{width:100%;border-collapse:collapse;margin-top:12px;font-size:calc(13px*var(--fs))}
+#report th,#report td{border:1px solid #bbb;padding:6px 3px;text-align:center}
+#report th{background:#e6eeff}
+#report .r{margin:0 0 6px;font-size:calc(14px*var(--fs))}
+#report .r div{color:#444}
+@media print{
+  :root{--fs:.85}
+  body>*{display:none !important}
+  body>#overHost{display:block !important}
+  #overHost .sheet{position:static;display:block;background:none}
+  #overHost .inner{max-height:none;overflow:visible;padding:0;background:none}
+  #overHost .card{border:0;padding:0}
+  html,body,#overHost,#overHost *{background-color:transparent !important}
+  #report th{background-color:#e6eeff !important}
+  .grab{display:none !important}
+  .noprint{display:none !important}
+  #report .r,#report tr{break-inside:avoid}
+}
+
+/* 전화번호와 날짜는 줄 끝에서 갈라지지 않는다 */
+.nw{white-space:nowrap}
+button.nm{text-align:left}
+.urgent{display:inline-block;background:#c22626;color:#fff;border-radius:999px;padding:2px 9px;font-weight:800;font-size:calc(12px*var(--fs));white-space:nowrap}
+.check:not([hidden]){display:flex;align-items:center;gap:9px;min-height:40px}
+.check input{width:22px;height:22px;flex:none}
+.pickrow{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line)}
+.pickrow input{width:22px;height:22px;flex:none}
+.pickrow .mid{flex:1;min-width:0}
+.mark{width:26px;height:26px;border-radius:50%;border:2px solid var(--sub);flex:none;display:grid;place-items:center;color:#fff;font-weight:800;font-size:15px}
+[aria-pressed="true"]>.mark{background:var(--accent);border-color:var(--accent)}
+.fam-t.pick{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.pickbar{position:fixed;left:0;right:0;bottom:var(--tabbar);z-index:24;background:var(--card);border-top:1px solid var(--line);
+  box-shadow:0 -6px 18px rgba(10,33,85,.12);padding:10px 14px}
+.pickbar .in{max-width:720px;margin:0 auto;display:grid;gap:8px}
+.pickbar .names{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pickbar .btn{flex:1;white-space:nowrap}
+main.picking{padding-bottom:calc(var(--tabbar) + 190px*var(--fs))}
+label.btn{display:grid;place-items:center;cursor:pointer}
+.acts{display:inline-flex;gap:7px;margin-left:auto}
+.nm{overflow-wrap:anywhere}
+
+/* 빠른 기록 단추 */
+.fab{position:fixed;right:16px;bottom:calc(var(--tabbar) + 14px);z-index:25;width:58px;height:58px;border-radius:50%;
+     background:var(--accent);color:var(--on);display:grid;place-items:center;box-shadow:0 6px 18px rgba(10,33,85,.35)}
+.fab svg{width:26px;height:26px;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;fill:none}
+.over{z-index:55}
+.toast{display:flex;gap:14px;align-items:center;white-space:nowrap}
+.toast .txt{overflow:hidden;text-overflow:ellipsis}
+.toast button{color:var(--gold);font-weight:800;padding:4px 2px}
+.line{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line)}
+.line:first-of-type{border-top:0}
+.line .mid{flex:1;min-width:0}
+.dial{flex:none;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:var(--bg);
+      border:1px solid var(--line);color:var(--accent)}
+.dial svg{width:19px;height:19px;stroke:currentColor;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.calls{display:flex;gap:8px;margin-top:12px}
+.calls a{flex:1;background:#fff;color:#0a2155}
+.pick{display:flex;flex-wrap:wrap;gap:7px;max-height:148px;overflow:auto}
+
+/* 잠금 */
+#lockHost .lock{position:fixed;inset:0;z-index:100;background:linear-gradient(160deg,var(--deep),#113d8c);color:#fff;
+  display:grid;place-content:center;justify-items:center;gap:14px;padding:24px;text-align:center}
+.lock input{color:#152133;background:#fff;text-align:center;letter-spacing:.3em;max-width:220px}
+.lock button.link{color:#fff;opacity:.85;text-decoration:underline;font-size:calc(14px*var(--fs));padding:8px}
 </style>
 </head>
 <body>
@@ -166,7 +269,10 @@ nav .dot{position:absolute;transform:translate(14px,-4px);width:7px;height:7px;b
 
 <nav id="nav"></nav>
 <div id="sheetHost"></div>
+<button class="fab" id="fab" data-act="quick" aria-label="빠른 기록"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+<div id="overHost"></div>
 <div id="toastHost"></div>
+<div id="lockHost"></div>
 
 <script>
 "use strict";
@@ -176,6 +282,8 @@ const LOG_TYPES = ["기도부탁", "간증", "심방"];
 const DEFAULT_AREAS = ["341구역", "342구역", "343구역", "344구역"];
 const DISTRICT_TITLES = ["교구장", "교구총무", "부총무"];
 const AREA_TITLES = ["구역장", "구역총무", "조장", "총무"];
+const FAMILY_ROLES = ["아버지", "어머니", "자녀"];   // 가족 안에서 보여 줄 차례
+const DEACON = "집사";
 const KEY_DATA = "gyogu.data";
 const KEY_CONF = "gyogu.conf";
 
@@ -189,12 +297,12 @@ const uid = () =>
 
 function emptyData() {
   return { people: [], officers: [], areas: DEFAULT_AREAS.slice(),
-           tombstones: {}, settingsUpdatedAt: nowISO() };
+           tombstones: {}, settingsUpdatedAt: "" };   // 비어 있으면 다른 기기의 설정을 덮지 않는다
 }
 
 let data = emptyData();
 let conf = { url: "", key: "", email: "", token: "", refresh: "", lastSync: "" };
-let tab = "people";
+let tab = "today";
 let busy = false;
 
 /* ───────── 저장 ───────── */
@@ -209,8 +317,8 @@ function loadLocal() {
   } catch (e) {}
 }
 function saveLocal() {
-  try { localStorage.setItem(KEY_DATA, JSON.stringify(data)); }
-  catch (e) { toast("이 기기에 저장하지 못했습니다."); }
+  try { localStorage.setItem(KEY_DATA, JSON.stringify(data)); return true; }
+  catch (e) { toast("이 기기에 저장하지 못했습니다. 저장 공간이 부족합니다."); return false; }
 }
 function saveConf() {
   try { localStorage.setItem(KEY_CONF, JSON.stringify(conf)); } catch (e) {}
@@ -219,17 +327,18 @@ function normalize(d) {
   const out = Object.assign(emptyData(), d || {});
   out.people = (out.people || []).map(p => Object.assign({
     id: uid(), name: "", area: "", phone: "", birth: "", saved: "",
-    memo: "", photo: "", family: [], logs: [], updatedAt: nowISO()
+    memo: "", photo: "", family: [], role: "", duty: "", plan: "", planNote: "", address: "", logs: [], logGone: {}, updatedAt: nowISO(), infoAt: ""
   }, p));
   out.areas = (out.areas && out.areas.length) ? out.areas : DEFAULT_AREAS.slice();
   out.officers = out.officers || [];
   out.tombstones = out.tombstones || {};
-  out.settingsUpdatedAt = out.settingsUpdatedAt || nowISO();
+  out.settingsUpdatedAt = out.settingsUpdatedAt || "";
   return out;
 }
 
 /* ───────── 바꾸기 ───────── */
-function touch(person) { person.updatedAt = nowISO(); }
+function touch(person) { person.updatedAt = person.infoAt = nowISO(); }   // 인적 사항을 고쳤을 때
+function touchLogs(person) { person.updatedAt = nowISO(); }                // 기록만 고쳤을 때
 function commit(message) {
   saveLocal();
   render();
@@ -240,7 +349,7 @@ function personById(id) { return data.people.find(p => p.id === id); }
 
 function addPerson(name, area) {
   const p = { id: uid(), name: name || "새 성도", area: area || "", phone: "", birth: "",
-              saved: "", memo: "", photo: "", family: [], logs: [], updatedAt: nowISO() };
+              saved: "", memo: "", photo: "", family: [], role: "", duty: "", plan: "", planNote: "", address: "", logs: [], logGone: {}, updatedAt: nowISO(), infoAt: nowISO() };
   data.people.push(p);
   return p;
 }
@@ -263,10 +372,175 @@ function joinFamily(a, b) {
 }
 function leaveFamily(id) {
   const me = personById(id);
-  if (me) { me.family = []; touch(me); }
+  if (me) { me.family = []; me.role = ""; touch(me); }
   data.people.forEach(p => {
     if (p.family.includes(id)) { p.family = p.family.filter(x => x !== id); touch(p); }
   });
+}
+/* ───────── 여러 명 한꺼번에 ───────── */
+/* 바꾼 사람의 전 구역을 돌려준다. 되돌리기에 쓴다 */
+function moveArea(ids, area) {
+  const before = new Map();
+  data.people.forEach(p => {
+    if (!ids.includes(p.id) || p.area === area) return;
+    before.set(p.id, p.area); p.area = area; touch(p);
+  });
+  return before;
+}
+/* 고른 분들과, 그분들과 이미 가족인 분들 */
+function wholeFamily(ids) {
+  const links = new Map(), found = new Set(), waiting = ids.slice();
+  const link = (a, b) => { if (!links.has(a)) links.set(a, []); links.get(a).push(b); };
+  data.people.forEach(p => p.family.forEach(id => { link(p.id, id); link(id, p.id); }));
+  while (waiting.length) {
+    const id = waiting.pop();
+    if (!found.has(id)) { found.add(id); waiting.push(...(links.get(id) || [])); }
+  }
+  return data.people.filter(p => found.has(p.id)).sort(familyOrder);
+}
+function makeFamily(people, roles) {
+  const before = new Map(), ids = people.map(p => p.id).sort();
+  people.forEach(p => {
+    before.set(p.id, [p.family, p.role]);
+    p.family = ids.filter(id => id !== p.id);
+    p.role = roles[p.id] === undefined ? p.role : roles[p.id];
+    touch(p);
+  });
+  return before;
+}
+
+/* ───────── 예시 ───────── */
+/* 맥 앱의 예시 50명. 이름이나 전화번호를 고쳤으면 실제 성도로 쓰는 것으로 보고 남긴다 */
+const SAMPLE_NAMES = ("김정환 김보라 김하람 이성훈 이수진 박찬우 박미경 최동현 정다은 강민석 조혜원 윤재욱 장서연 임태호 한소영 오준서 신예린 서광일 서미나 권도윤 "
+  + "황지후 안성민 송하은 전우진 홍지아 고은별 문재현 양수빈 배성우 백지훈 허윤아 유진철 남기현 심보경 노현수 하태윤 곽민주 성지웅 차은주 주영광 "
+  + "구본혁 진소윤 변정민 염하준 추민호 석예은 손기태 표지현 명한결 소윤재").split(" ");
+function isSample(p) {
+  const m = /^sample-(\d+)$/.exec(p.id), i = m ? Number(m[1]) : -1;
+  return i >= 0 && p.name === SAMPLE_NAMES[i]
+    && p.phone === "010-" + (1200 + (i * 173) % 8700) + "-" + (1000 + (i * 457) % 8900);
+}
+/* 예시를 지우고, 되돌리는 함수를 돌려준다 */
+function clearSamples() {
+  const gone = data.people.filter(isSample), ids = new Set(gone.map(p => p.id)), names = new Set(gone.map(p => p.name));
+  const links = new Map(), officers = [], now = nowISO();
+  data.people = data.people.filter(p => !ids.has(p.id));
+  ids.forEach(id => { data.tombstones[id] = now; });
+  data.people.forEach(p => {
+    const cut = p.family.filter(id => ids.has(id));
+    if (cut.length) { links.set(p.id, cut); p.family = p.family.filter(id => !ids.has(id)); touch(p); }
+  });
+  // 예시 이름으로 채운 임원 자리도 비운다. 같은 이름의 실제 성도가 있으면 둔다
+  data.officers.forEach(o => {
+    if (names.has(o.name) && !data.people.some(p => p.name === o.name)) { officers.push([o.team, o.index, o.name]); o.name = ""; }
+  });
+  if (officers.length) data.settingsUpdatedAt = now;
+  return () => {
+    gone.forEach(p => {
+      if (personById(p.id)) return;
+      p.logs.forEach(l => { l.at = nowISO(); });
+      data.people.push(p); touch(p);
+    });
+    links.forEach((cut, id) => {
+      const p = personById(id);
+      if (p) { p.family = Array.from(new Set(p.family.concat(cut))); touch(p); }
+    });
+    officers.forEach(([team, index, name]) => {
+      const o = data.officers.find(x => x.team === team && x.index === index);
+      if (o && !o.name) { o.name = name; data.settingsUpdatedAt = nowISO(); }
+    });
+  };
+}
+const byName = (a, b) => a.name.localeCompare(b.name, "ko");
+/* 역할 → 나이 많은 순 → 이름. 역할이 없으면 맨 뒤 */
+function familyOrder(a, b) {
+  const rank = p => { const i = FAMILY_ROLES.indexOf(p.role); return i < 0 ? FAMILY_ROLES.length : i; };
+  if (rank(a) !== rank(b)) return rank(a) - rank(b);
+  const x = a.birth || "9999", y = b.birth || "9999";
+  if (x !== y) return x < y ? -1 : 1;
+  return byName(a, b);
+}
+/* 가족끼리 묶는다. 혼자인 분은 한 명짜리 묶음 */
+function households(people) {
+  const links = new Map();
+  const link = (a, b) => { if (!links.has(a)) links.set(a, []); links.get(a).push(b); };
+  data.people.forEach(p => p.family.forEach(id => { link(p.id, id); link(id, p.id); }));
+  const group = new Map(), homes = [];
+  people.forEach(p => {
+    if (!group.has(p.id)) {
+      const n = homes.push([]) - 1, waiting = [p.id];
+      while (waiting.length) {
+        const id = waiting.pop();
+        if (group.has(id)) continue;
+        group.set(id, n);
+        waiting.push(...(links.get(id) || []));
+      }
+    }
+    homes[group.get(p.id)].push(p);
+  });
+  homes.forEach(h => h.sort(familyOrder));
+  return homes.sort((a, b) => byName(a[0], b[0]));
+}
+/* 심방 기록을 더한다. 예정한 날이 되어 심방했으면 예정을 지운다 */
+function addLog(p, type, date, text, more) {
+  const urgent = !!(more && more.urgent) && type === "기도부탁";
+  // 함께 심방한 가족은 각자에게 기록을 남기고 같은 번호로 묶는다
+  const kin = type === "심방" ? ((more && more.with) || []).filter(id => id !== p.id).map(personById).filter(Boolean) : [];
+  const together = kin.length ? uid() : "";
+  [p].concat(kin).forEach(x => {
+    x.logs.push({ k: uid(), type, date, text, done: false, at: nowISO(), urgent, together });
+    if (type === "심방" && x.plan && date >= x.plan) { x.plan = ""; x.planNote = ""; touch(x); }
+    else touchLogs(x);
+  });
+}
+const isUrgent = l => !!l.urgent && l.type === "기도부탁" && !l.done;
+const urgentFirst = rows => rows.filter(r => isUrgent(r.log)).concat(rows.filter(r => !isUrgent(r.log)));
+/* 가족을 함께 심방한 기록은 한 줄만 남긴다 */
+function onePerVisit(rows) {
+  const seen = new Set();
+  return rows.filter(r => !r.log.together || (!seen.has(r.log.together) && seen.add(r.log.together)));
+}
+const companions = (p, l) => !l.together ? [] : data.people.filter(x => x.id !== p.id && x.logs.some(m => m.together === l.together)).sort(familyOrder);
+const familyOf = p => data.people.filter(x => x.id !== p.id && (p.family.includes(x.id) || x.family.includes(p.id))).sort(familyOrder);
+/* 주소. 비어 있으면 함께 사는 가족의 주소를 쓴다 */
+const homeAddress = p => (p.address || "").trim() || familyOf(p).map(x => (x.address || "").trim()).find(Boolean) || "";
+const naverMap = a => "https://map.naver.com/p/search/" + encodeURIComponent(a);
+const appleRoute = a => "https://maps.apple.com/?daddr=" + encodeURIComponent(a);
+/* 같은 이름이 또 있으면 구역과 전화 끝자리를 붙인다 */
+function displayName(p) {
+  if (!data.people.some(x => x.name === p.name && x.id !== p.id)) return p.name;
+  return p.name + " (" + [p.area || "미지정", dialable(p.phone).slice(-4)].filter(Boolean).join(" · ") + ")";
+}
+/* 명단에서는 붙인 글을 작게 두고 갈라지지 않게 한다 */
+function nameHTML(p) {
+  const full = displayName(p);
+  return esc(p.name) + (full === p.name ? "" : ` <span class="tiny nw" style="color:inherit">${esc(full.slice(p.name.length + 1))}</span>`);
+}
+/* 노트에 적힌 이름이 누구인지 가린다. 확실하지 않으면 묻는다 */
+function matchName(name, area, kin) {
+  const same = data.people.filter(p => p.name === name);
+  if (!same.length) return { kind: "new" };
+  const family = same.filter(p => (kin || []).includes(p.id));
+  if (family.length === 1) return { kind: "found", id: family[0].id };
+  const here = area ? same.filter(p => p.area === area) : [];
+  if (here.length === 1) return { kind: "found", id: here[0].id };
+  if (same.length === 1 && (!area || !same[0].area)) return { kind: "found", id: same[0].id };
+  return { kind: "ask", people: same };
+}
+const INITIALS = [..."ㄱㄱㄴㄷㄷㄹㅁㅂㅂㅅㅅㅇㅈㅈㅊㅋㅌㅍㅎ"], DOUBLED = { "ㄲ": "ㄱ", "ㄸ": "ㄷ", "ㅃ": "ㅂ", "ㅆ": "ㅅ", "ㅉ": "ㅈ" };
+/* "김정환" → "ㄱㅈㅎ" */
+const initialSounds = t => [...String(t)].map(c => {
+  const v = c.charCodeAt(0);
+  return DOUBLED[c] || (v >= 0xAC00 && v <= 0xD7A3 ? INITIALS[Math.floor((v - 0xAC00) / 588)] : c);
+}).join("");
+/* 이름으로 찾기. 첫소리만 적어도 찾는다 */
+function nameMatches(name, query) {
+  const q = query.trim().toLowerCase();
+  if (!q || name.toLowerCase().includes(q)) return true;
+  return /^[ㄱ-ㅎ]+$/.test(q) && initialSounds(name).includes(initialSounds(q));
+}
+function setDeacon(id, on) {
+  const p = personById(id);
+  if (p) { p.duty = on ? DEACON : ""; touch(p); }
 }
 function officerName(team, index) {
   const o = data.officers.find(x => x.team === team && x.index === index);
@@ -354,9 +628,21 @@ function parseVisitNote(raw) {
   out.prayers = prayerLines;
   return out;
 }
-function applyVisit(v) {
-  const find = (name, area) => {
-    let p = data.people.find(x => x.name === name);
+/* 이름만으로는 누구인지 알 수 없어 골라야 하는 분들 */
+function unclearNames(v, choices) {
+  const out = [], me = matchName(v.name, v.area);
+  if (me.kind === "ask") out.push({ name: v.name, people: me.people });
+  const owner = personById(me.kind === "found" ? me.id : choices[v.name]);
+  v.family.filter(n => n !== v.name && !out.some(x => x.name === n)).forEach(n => {
+    const m = matchName(n, v.area, owner ? owner.family : []);
+    if (m.kind === "ask") out.push({ name: n, people: m.people });
+  });
+  return out;
+}
+function applyVisit(v, choices) {
+  const find = (name, area, kin) => {
+    const m = matchName(name, area, kin);
+    let p = personById((choices || {})[name] || (m.kind === "found" ? m.id : ""));
     if (!p) p = addPerson(name, area);
     return p;
   };
@@ -365,11 +651,11 @@ function applyVisit(v) {
     me.area = v.area;
     if (!data.areas.includes(v.area)) { data.areas.push(v.area); data.settingsUpdatedAt = nowISO(); }
   }
-  if (v.visit) me.logs.push({ k: uid(), type: "심방", date: v.date, text: v.visit, done: false });
-  v.prayers.forEach(t => me.logs.push({ k: uid(), type: "기도부탁", date: v.date, text: t, done: false }));
+  if (v.visit) me.logs.push({ k: uid(), type: "심방", date: v.date, text: v.visit, done: false, at: nowISO() });
+  v.prayers.forEach(t => me.logs.push({ k: uid(), type: "기도부탁", date: v.date, text: t, done: false, at: nowISO() }));
   touch(me);
   v.family.filter(n => n && n !== v.name).forEach(n => {
-    const other = find(n, v.area);
+    const other = find(n, v.area, me.family);
     if (!other.area) other.area = v.area;
     touch(other);
     joinFamily(me.id, other.id);
@@ -431,14 +717,32 @@ function signOut() {
   saveConf();
 }
 
-/* 두 수첩을 사람별로 최근 것만 남겨 합친다 */
+/* 같은 사람을 합친다. 인적 사항은 최근 것을, 기록은 양쪽 것을 모두 남긴다 */
+function mergePerson(a, b) {
+  const ai = a.infoAt || "", bi = b.infoAt || "", au = a.updatedAt || "", bu = b.updatedAt || "";
+  const aNewer = ai !== bi ? ai > bi : au > bu;
+  const win = aNewer ? a : b, other = aNewer ? b : a;
+  const gone = Object.assign({}, win.logGone);
+  Object.entries(other.logGone || {}).forEach(([k, t]) => { if (!gone[k] || t > gone[k]) gone[k] = t; });
+  const logs = new Map((win.logs || []).map(l => [l.k, l]));
+  (other.logs || []).forEach(l => {
+    const have = logs.get(l.k);
+    if (!have || (l.at || "") > (have.at || "")) logs.set(l.k, l);
+  });
+  return Object.assign({}, win, {
+    updatedAt: au > bu ? au : bu,
+    logGone: gone,
+    logs: Array.from(logs.values()).filter(l => !(gone[l.k] && (l.at || "") <= gone[l.k]))
+  });
+}
+/* 두 수첩을 사람별로 합친다 */
 function mergeData(local, remote) {
   const out = emptyData();
   const byId = {};
   (remote.people || []).forEach(p => { byId[p.id] = p; });
   (local.people || []).forEach(p => {
     const r = byId[p.id];
-    if (!r || (p.updatedAt || "") > (r.updatedAt || "")) byId[p.id] = p;
+    byId[p.id] = r ? mergePerson(p, r) : p;
   });
 
   const tomb = Object.assign({}, remote.tombstones || {});
@@ -455,12 +759,19 @@ function mergeData(local, remote) {
   const localNewer = (local.settingsUpdatedAt || "") >= (remote.settingsUpdatedAt || "");
   const src = localNewer ? local : remote;
   out.areas = (src.areas && src.areas.length) ? src.areas.slice() : DEFAULT_AREAS.slice();
-  out.officers = (src.officers || []).slice();
-  out.settingsUpdatedAt = src.settingsUpdatedAt || nowISO();
+  // 임원 목록이 통째로 빈 것은 "아직 안 적음"이다. 지운 임원은 빈 이름으로 남는다.
+  const pick = [src, local, remote].find(d => (d.officers || []).length);
+  out.officers = pick ? pick.officers.slice() : [];
+  out.settingsUpdatedAt = src.settingsUpdatedAt || "";
   return out;
 }
 
-let syncTimer = null;
+let syncTimer = null, syncAgain = false;
+/* 글을 쓰는 중에 화면을 새로 그리면 쓰던 것이 사라진다 */
+function typingInMain() {
+  const el = document.activeElement;
+  return !!el && document.getElementById("main").contains(el) && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName);
+}
 function queueSync() {
   if (!configured() || !signedIn()) return;
   clearTimeout(syncTimer);
@@ -468,7 +779,7 @@ function queueSync() {
 }
 
 async function sync(quiet) {
-  if (busy) return;
+  if (busy) { syncAgain = true; return; }
   if (!configured()) { if (!quiet) toast("설정에서 Supabase 주소와 키를 먼저 넣어 주세요."); return; }
   if (!signedIn()) { if (!quiet) toast("설정에서 로그인해 주세요."); return; }
   busy = true; paintSync();
@@ -492,12 +803,13 @@ async function sync(quiet) {
     }
     conf.lastSync = nowISO();
     saveConf();
-    render();
+    if (!quiet || !typingInMain()) render();
     if (!quiet) toast("동기화했습니다.");
   } catch (e) {
     if (!quiet) toast(String(e.message || e));
   } finally {
     busy = false; paintSync();
+    if (syncAgain) { syncAgain = false; queueSync(); }
   }
 }
 
@@ -514,6 +826,99 @@ function userId() {
 const esc = s => String(s == null ? "" : s)
   .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
+/* 글 속의 전화번호와 날짜를 한 덩어리로 묶는다 */
+const rich = t => esc(t).replace(
+  /\+?\d{2,4}[-.]\d{3,4}[-.]\d{4}|\d{4}\s?[-./]\s?\d{1,2}\s?[-./]\s?\d{1,2}\.?|(?:\d{4}년 ?)?\d{1,2}월 ?\d{1,2}일/g,
+  m => `<span class="nw">${m}</span>`);
+/* 전화 걸 수 있는 번호만 남긴다. 숫자가 너무 적으면 없는 것으로 본다 */
+function dialable(phone) {
+  const n = String(phone || "").replace(/[^0-9+]/g, "");
+  return n.length >= 7 ? n : "";
+}
+const ICON_CALL = '<svg viewBox="0 0 24 24"><path d="M6 3h3l2 5-2.5 1.5a11 11 0 006 6L16 13l5 2v3a3 3 0 01-3 3A15 15 0 013 6a3 3 0 013-3z"/></svg>';
+const ICON_SMS = '<svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg>';
+const ICON_CAL = '<svg viewBox="0 0 24 24"><path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4M12 13v4M10 15h4"/></svg>';
+function dialHTML(p) {
+  const n = dialable(p.phone);
+  return n ? `<a class="dial" href="tel:${n}" aria-label="${esc(p.name)}님께 전화">${ICON_CALL}</a>
+              <a class="dial" href="sms:${n}" aria-label="${esc(p.name)}님께 문자">${ICON_SMS}</a>` : "";
+}
+
+/* ───────── 오늘 챙길 분 ───────── */
+const dayText = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+function daysFrom(n, now) { const d = now ? new Date(now) : new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() + n); return d; }
+/* "1980-01-31", "1980. 1. 31", "19800131", "1-31" 을 읽는다 */
+function readDay(raw) {
+  let parts = String(raw || "").split(/\D+/).filter(Boolean);
+  if (parts.length === 1 && parts[0].length === 8) parts = [parts[0].slice(0, 4), parts[0].slice(4, 6), parts[0].slice(6)];
+  if (parts.length !== 2 && parts.length !== 3) return null;
+  const n = parts.map(Number), m = n[n.length - 2], d = n[n.length - 1];
+  if (m < 1 || m > 12 || d < 1 || d > 31) return null;
+  return { year: n.length === 3 && n[0] > 1800 ? n[0] : null, month: m, day: d };
+}
+function upcomingOccasions(people, now) {
+  const days = [0, 1, 2, 3, 4, 5, 6].map(i => daysFrom(i, now)), out = [];
+  people.forEach(p => [["생일", p.birth], ["구원생일", p.saved]].forEach(([kind, raw]) => {
+    const on = readDay(raw);
+    if (!on) return;
+    const left = days.findIndex(c => {
+      const y = c.getFullYear(), m = c.getMonth() + 1, d = c.getDate();
+      if (m === on.month && d === on.day) return true;
+      // 2월 29일은 윤년이 아니면 28일에 챙긴다
+      const leap = (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
+      return !leap && on.month === 2 && on.day === 29 && m === 2 && d === 28;
+    });
+    if (left >= 0) out.push({ person: p, kind, left, monthDay: on.month + "월 " + on.day + "일",
+                              years: on.year ? days[left].getFullYear() - on.year : null });
+  }));
+  return out.sort((a, b) => a.left - b.left || (a.person.id + a.kind < b.person.id + b.kind ? -1 : 1));
+}
+const lastVisit = p => p.logs.filter(l => l.type === "심방").map(l => l.date).sort().pop() || "";
+function longUnvisited(people) {
+  const limit = dayText(daysFrom(-60));
+  return people.map(p => ({ p, last: lastVisit(p) })).filter(x => x.last < limit && !x.p.plan)
+    .sort((a, b) => a.last < b.last ? -1 : a.last > b.last ? 1 : byName(a.p, b.p));
+}
+/* 오늘 기도할 다섯 분. 날마다 다음 다섯 분으로 넘어간다 */
+function todaysPrayer(people, now) {
+  const list = people.filter(p => p.logs.some(l => l.type === "기도부탁" && !l.done && !l.urgent)).sort((a, b) => a.id < b.id ? -1 : 1);
+  if (list.length <= 5) return list;
+  const d = daysFrom(0, now), n = Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000);
+  return [0, 1, 2, 3, 4].map(i => list[(n * 5 + i) % list.length]);
+}
+function viewToday() {
+  const occ = upcomingOccasions(data.people), away = longUnvisited(data.people), pray = todaysPrayer(data.people);
+  const plans = data.people.filter(p => p.plan).sort((a, b) => a.plan < b.plan ? -1 : a.plan > b.plan ? 1 : byName(a, b)), now = today();
+  const planBtn = p => `<button class="dial" data-plan="${esc(p.id)}" aria-label="${esc(p.name)}님 심방 날짜 정하기">${ICON_CAL}</button>`;
+  const line = (p, note, right, strong, extra) => `<div class="line">${faceHTML(p, 36)}
+    <div class="mid"><button class="nm" style="color:var(--accent)" data-open="${esc(p.id)}">${nameHTML(p)}</button>
+      <span class="tiny nw">${esc(note)}</span>
+      <div class="tiny"><span class="nw"${strong ? ' style="font-weight:800;color:var(--t-pray)"' : ""}>${esc(right)}</span></div></div>
+    ${extra || ""}${dialHTML(p)}</div>`;
+  const hot = new Map();
+  allLogs(["기도부탁"]).filter(r => isUrgent(r.log)).forEach(r => { if (!hot.has(r.person.id)) hot.set(r.person.id, []); hot.get(r.person.id).push(r); });
+  return `${hot.size ? `<div class="area-h" style="margin-top:0">긴급 기도</div>${Array.from(hot.values()).map(prayerCardHTML).join("")}` : ""}
+    <div class="card"><h2>심방 예정</h2>
+      ${plans.map(p => line(p, p.area || "미지정", p.plan + (p.plan === now ? " (오늘)" : p.plan < now ? " (지남)" : ""), p.plan <= now, planBtn(p))
+          + `<div class="row" style="padding:0 0 10px 46px"><span class="tiny" style="flex:1">${rich(p.planNote)}</span>${homeAddress(p) ? `<a class="btn ghost sm" target="_blank" rel="noopener noreferrer" href="${esc(naverMap(homeAddress(p)))}">지도</a>` : ""}<button class="btn ghost sm" data-visit="${esc(p.id)}">심방 기록</button></div>`).join("")
+        || `<p class="muted" style="margin:0">달력 단추를 누르면 날짜를 정할 수 있습니다.</p>`}
+    </div>
+    <div class="card"><h2>이번 주 생일과 구원생일</h2>
+      ${occ.map(o => line(o.person, o.kind + (o.years ? (o.kind === "생일" ? " " + o.years + "세" : " " + o.years + "주년") : ""),
+          o.monthDay + " (" + (o.left === 0 ? "오늘" : o.left === 1 ? "내일" : o.left + "일 뒤") + ")", o.left === 0)).join("")
+        || `<p class="muted" style="margin:0">앞으로 7일 안에는 없습니다.</p>`}
+    </div>
+    <div class="card"><h2>오래 뵙지 못한 분</h2>
+      ${away.slice(0, 5).map(x => line(x.p, x.p.area || "미지정", x.last ? "심방 " + x.last : "심방 기록 없음", false, planBtn(x.p))).join("")
+        || `<p class="muted" style="margin:0">모두 두 달 안에 심방했습니다.</p>`}
+      ${away.length > 5 ? `<p class="tiny" style="margin:8px 0 0">이 밖에 ${away.length - 5}명이 더 있습니다.</p>` : ""}
+    </div>
+    <div class="area-h">오늘 기도할 분<span class="tiny">날마다 다섯 분씩</span></div>
+    ${pray.map(p => prayerCardHTML(p.logs.filter(l => l.type === "기도부탁" && !l.done && !l.urgent)
+        .sort((a, b) => a.date < b.date ? 1 : -1).map(l => ({ person: p, log: l })))).join("")
+      || `<div class="card"><p class="muted" style="margin:0">기도 중인 기도제목이 없습니다.</p></div>`}`;
+}
+
 function colorFor(name) {
   const shades = ["#2a61bf", "#3885cc", "#4d70db", "#268c9e", "#6166c7", "#1f758f"];
   let sum = 0;
@@ -528,11 +933,16 @@ function faceHTML(p, size) {
   }
   return `<span class="face" style="${style};background:${colorFor(p.name)}">${esc((p.name || "?").slice(0, 1))}</span>`;
 }
-function toast(text) {
+/* undo 를 주면 10초 동안 되돌리기 단추가 함께 나온다 */
+let undoAction = null;
+function toast(text, undo) {
+  // 되돌릴 기회가 남아 있으면 다른 알림이 그것을 가리지 않게 한다
+  if (!undo && undoAction) return;
   const host = document.getElementById("toastHost");
-  host.innerHTML = `<div class="toast">${esc(text)}</div>`;
+  undoAction = undo || null;
+  host.innerHTML = `<div class="toast"><span class="txt">${esc(text)}</span>${undo ? '<button data-act="undo">되돌리기</button>' : ""}</div>`;
   clearTimeout(toast._t);
-  toast._t = setTimeout(() => { host.innerHTML = ""; }, 2600);
+  toast._t = setTimeout(() => { host.innerHTML = ""; undoAction = null; }, undo ? 10000 : 2600);
 }
 function paintSync() {
   const b = document.getElementById("syncBtn");
@@ -542,6 +952,7 @@ function paintSync() {
 
 /* ───────── 화면 ───────── */
 const TABS = [
+  { id: "today",    label: "오늘",  icon: "M12 8a4 4 0 100 8 4 4 0 000-8M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.4 1.4M17.6 17.6L19 19M19 5l-1.4 1.4M6.4 17.6L5 19" },
   { id: "officers", label: "임원",  icon: "M4 19a5 5 0 0110 0M9 7a2.5 2.5 0 11-5 0 2.5 2.5 0 015 0M15 7a2.5 2.5 0 103 2.4M14 19h6a4 4 0 00-4-4" },
   { id: "people",   label: "성도",  icon: "M3 19a5 5 0 0110 0M11 7a3 3 0 11-6 0 3 3 0 016 0M16 11h5M16 15h5M16 19h5" },
   { id: "prayer",   label: "기도",  icon: "M12 3c-1 4-3 5-3 8a3 3 0 006 0c0-3-2-4-3-8zM7 21h10" },
@@ -557,12 +968,15 @@ function render() {
       <span style="position:relative"><svg viewBox="0 0 24 24"><path d="${t.icon}"/></svg>${open ? '<i class="dot"></i>' : ""}</span>
       <span>${t.label}</span></button>`;
   }).join("");
-  const sub = { officers: "교구와 구역 임원", people: "명단과 기록", prayer: "기도부탁 모아보기",
+  const sub = { today: new Date().toLocaleDateString("ko-KR", { month: "long", day: "numeric", weekday: "long" }), officers: "교구와 구역 임원", people: "명단과 기록", prayer: "기도부탁 모아보기",
                 records: "심방과 간증", settings: "연결과 백업" }[tab];
   document.getElementById("sub").textContent = "서초교구 · " + sub;
 
   const main = document.getElementById("main");
-  if (tab === "officers") main.innerHTML = viewOfficers();
+  document.getElementById("fab").hidden = tab === "settings" || picking;
+  main.classList.toggle("picking", picking);
+  if (tab === "today") main.innerHTML = viewToday();
+  else if (tab === "officers") main.innerHTML = viewOfficers();
   else if (tab === "people") main.innerHTML = viewPeople();
   else if (tab === "prayer") main.innerHTML = viewPrayer();
   else if (tab === "records") main.innerHTML = viewRecords();
@@ -587,28 +1001,51 @@ function viewOfficers() {
           const field = officerEdit
             ? `<input type="text" value="${esc(name)}" data-officer="${esc(team)}|${i}|${esc(title)}" placeholder="미정">`
             : (name
-                ? `<button class="nm" style="color:var(--accent)" data-findname="${esc(name)}">${esc(name)}</button>`
+                ? `<button class="nm" style="color:var(--accent)" data-findname="${esc(name)}" data-team="${esc(team)}">${esc(name)}</button>`
                 : `<span class="muted">미정</span>`);
           return `<div class="row"><span class="tiny" style="width:68px;font-weight:700">${esc(title)}</span>${field}</div>`;
         }).join("")}
       </div>
+      ${team === "교구" ? "" : deaconsHTML(team)}
     </div>`).join("");
+  // 구역이 없거나 목록에 없는 구역의 집사도 빠뜨리지 않는다
+  const others = Array.from(new Set(data.people.filter(p => p.duty === DEACON).map(p => p.area)))
+    .filter(a => !data.areas.includes(a)).sort()
+    .map(a => `<div class="card"><h2>${esc(a || "구역 미지정")}</h2>${deaconsHTML(a)}</div>`).join("");
   return `<div class="row" style="margin-bottom:10px">
-      <button class="pill" aria-pressed="${officerEdit}" data-act="officer-edit">${officerEdit ? "다 고쳤어요" : "임원 수정"}</button>
+      <button class="pill" aria-pressed="${officerEdit}" data-act="officer-edit">${officerEdit ? "다 고쳤어요" : "임원·집사 수정"}</button>
       <span class="sp"></span><span class="tiny">이름을 누르면 그 성도로 갑니다</span>
-    </div>${body}`;
+    </div>${body}${others}`;
+}
+function deaconsHTML(area) {
+  const here = data.people.filter(p => p.area === area).sort(byName);
+  const list = here.filter(p => p.duty === DEACON), rest = here.filter(p => p.duty !== DEACON);
+  return `<div class="deacons">
+    <span class="tiny" style="font-weight:700">집사 ${list.length}명</span>
+    ${list.length ? `<div class="names">${list.map(p => `<span class="name">
+        <button class="row" style="gap:6px" data-open="${esc(p.id)}">${faceHTML(p, 26)}${esc(p.name)}</button>
+        ${officerEdit ? `<button class="x" data-undeacon="${esc(p.id)}" aria-label="${esc(p.name)} 집사 명단에서 빼기">×</button>` : ""}
+      </span>`).join("")}</div>`
+      : `<p class="muted" style="margin:6px 0 0">등록된 집사가 없습니다.</p>`}
+    ${officerEdit && rest.length ? `<select data-adddeacon="1" style="margin-top:9px"><option value="">집사 추가</option>
+      ${rest.map(p => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join("")}</select>` : ""}
+  </div>`;
 }
 
 /* 성도 */
-let search = "", areaFilter = "", prayingOnly = false;
+let search = "", areaFilter = "", prayingOnly = false, initial = "";
+/* 누르면 접히는 구역 제목. 찾는 중에는 접지 않는다 */
+const isFolded = key => ui.folded.includes(key);
+const foldHTML = (key, title, note) => `<button class="fold" data-fold="${esc(key)}" aria-expanded="${!isFolded(key)}">${esc(title)} <span class="tiny">${esc(note)}</span></button>`;
+const foldAllHTML = keys => keys.length < 2 ? "" : `<div class="foldrow"><span class="sp"></span>
+  <button class="link" data-foldall="${esc(keys.join("|"))}">${keys.every(isFolded) ? "모두 펴기" : "모두 접기"}</button></div>`;
 function visiblePeople() {
   return data.people.filter(p => {
     if (areaFilter && p.area !== areaFilter) return false;
     if (prayingOnly && !p.logs.some(l => l.type === "기도부탁" && !l.done)) return false;
-    if (search) {
-      const hay = (p.name + " " + p.area + " " + p.phone).toLowerCase();
-      if (!hay.includes(search.toLowerCase())) return false;
-    }
+    if (initial && !initialSounds(p.name).startsWith(initial)) return false;
+    if (search && !nameMatches(p.name, search)
+        && !(p.area + " " + p.phone).toLowerCase().includes(search.toLowerCase())) return false;
     return true;
   }).sort((a, b) => {
     const x = a.area || "힣", y = b.area || "힣";
@@ -617,7 +1054,6 @@ function visiblePeople() {
   });
 }
 function viewPeople() {
-  const rows = visiblePeople();
   const stats = summary();
   let html = `
     <div class="stats" style="margin-bottom:10px">
@@ -633,69 +1069,198 @@ function viewPeople() {
         ${data.areas.map(a => `<button class="pill" aria-pressed="${areaFilter === a}" data-area="${esc(a)}">${esc(a.replace("구역", ""))}</button>`).join("")}
         <button class="pill" aria-pressed="${prayingOnly}" data-act="toggle-praying">기도 중</button>
       </div>
+      <div class="sounds" aria-label="가나다 바로가기">${Array.from(new Set(data.people.map(p => initialSounds(p.name)[0]))).filter(c => /^[ㄱ-ㅎ]$/.test(c || "")).sort()
+        .map(c => `<button data-sound="${c}" aria-pressed="${initial === c}">${c}</button>`).join("")}</div>
     </div>`;
-
+  if (picking) return html + `<div id="results">${peopleListHTML()}</div><div class="pickbar" id="pickbar">${pickBarHTML()}</div>`;
+  return html + `<div id="results">${peopleListHTML()}</div>
+    ${data.people.length ? '<button class="btn ghost" style="width:100%;margin-bottom:8px" data-act="pick-start">여러 명 고르기 (구역 옮기기 · 가족 묶기)</button>' : ""}
+    <button class="btn" style="width:100%" data-act="add-person">사람 추가</button>
+    <button class="btn ghost" style="width:100%;margin-top:8px" data-act="contacts">연락처에서 가져오기</button>`;
+}
+/* 여러 명 고르기. 찾기를 바꿔도 고른 분은 그대로 남는다 */
+let picking = false, picked = new Set(), famRoles = {};
+const chosen = () => data.people.filter(p => picked.has(p.id));
+function pickBarHTML() {
+  const list = chosen();
+  return `<div class="in"><div class="row"><b class="nw">${list.length}명 고름</b><span class="sp"></span>
+      <button class="link nw" data-act="pick-all">보이는 분 모두</button><button class="link nw" data-act="pick-end">닫기</button></div>
+    <div class="tiny names">${list.length ? list.map(p => esc(p.name)).join(", ") : "이름을 눌러 고르세요"}</div>
+    <div class="row"><button class="btn ghost" data-act="pick-move"${list.length ? "" : " disabled"}>구역 옮기기</button>
+      <button class="btn" data-act="pick-family"${list.length > 1 ? "" : " disabled"}>가족으로 묶기</button></div></div>`;
+}
+function paintPick() {
+  document.getElementById("results").innerHTML = peopleListHTML();
+  document.getElementById("pickbar").innerHTML = pickBarHTML();
+}
+function flipPicked(ids) {
+  const all = ids.every(id => picked.has(id));
+  ids.forEach(id => all ? picked.delete(id) : picked.add(id));
+  paintPick();
+}
+function endPicking() { picking = false; picked = new Set(); famRoles = {}; }
+function openFamilyMake() {
+  const people = wholeFamily(chosen().map(p => p.id));
+  openOver(`<h2>한 가족으로 묶기</h2><div class="stack">
+    <p class="muted" style="margin:0">${people.length > chosen().length ? "고른 분과 이미 가족인 분도 함께 나옵니다. 모두 한 가족이 됩니다." : "역할을 눌러 정하세요. 정하지 않아도 묶을 수 있습니다."}</p>
+    ${people.map(p => { const now = famRoles[p.id] === undefined ? p.role : famRoles[p.id]; return `<div>
+      <div class="row">${faceHTML(p, 32)}<span class="nm">${esc(p.name)}</span><span class="tiny nw">${esc(p.area || "미지정")}</span></div>
+      <div class="pills" style="margin-top:7px">${FAMILY_ROLES.map(r => `<button class="pill" aria-pressed="${now === r}" data-frole="${esc(p.id)}|${r}">${r}</button>`).join("")}</div></div>`; }).join("")}
+    <button class="btn" data-act="family-go"${people.length > 1 ? "" : " disabled"}>${people.length}명 묶기</button>
+    <button class="btn ghost" data-act="close-over">취소</button></div>`);
+}
+function peopleListHTML() {
+  const rows = visiblePeople();
+  let html = "";
   if (!rows.length) {
     html += `<div class="card"><p class="muted">${data.people.length ? "조건에 맞는 분이 없습니다." : "아직 등록된 분이 없습니다."}</p></div>`;
   } else {
-    let last = null, body = "";
-    rows.forEach(p => {
-      const key = p.area || "미지정";
-      if (!areaFilter && key !== last) { body += `<div class="group">${esc(key)} · ${rows.filter(x => (x.area || "미지정") === key).length}명</div>`; last = key; }
-      const open = p.logs.filter(l => l.type === "기도부탁" && !l.done).length;
-      body += `<button class="person" data-open="${esc(p.id)}">
-        ${faceHTML(p)}
-        <span class="grow" style="flex:1;min-width:0">
-          <span class="nm">${esc(p.name)}</span><br>
-          <span class="tiny">${esc(p.phone || p.area || "미지정")}</span>
-        </span>
-        ${open ? `<span class="badge">${open}</span>` : ""}
-      </button>`;
+    const areas = new Map();
+    rows.forEach(p => { const k = p.area || "미지정"; if (!areas.has(k)) areas.set(k, []); areas.get(k).push(p); });
+    const canFold = !areaFilter && !search && !prayingOnly && !initial;
+    let body = canFold ? foldAllHTML(Array.from(areas.keys()).map(a => "people:" + a)) : "";
+    areas.forEach((people, key) => {
+      if (canFold) {
+        body += foldHTML("people:" + key, key, people.length + "명");
+        if (isFolded("people:" + key)) return;
+      } else if (!areaFilter) body += `<div class="group">${esc(key)} · ${people.length}명</div>`;
+      households(people).forEach(home => {
+        const inner = home.map(personHTML).join("");
+        body += home.length > 1
+          ? `<div class="fam"><div class="fam-t${picking ? " pick" : ""}"><span>${esc(home[0].name)} 가정 · ${home.length}명</span>${picking ? `<button class="link nw" data-home="${esc(home.map(p => p.id).join("|"))}">가족 모두</button>` : ""}</div>${inner}</div>` : inner;
+      });
     });
     html += `<div class="card">${body}</div>`;
   }
-  html += `<button class="btn" style="width:100%" data-act="add-person">사람 추가</button>`;
   return html;
+}
+function personHTML(p) {
+  const open = p.logs.filter(l => l.type === "기도부탁" && !l.done).length;
+  return `<button class="person" ${picking ? `data-one="${esc(p.id)}" aria-pressed="${picked.has(p.id)}"` : `data-open="${esc(p.id)}"`}>
+    ${picking ? `<span class="mark">${picked.has(p.id) ? "✓" : ""}</span>` : ""}
+    ${faceHTML(p)}
+    <span style="flex:1;min-width:0">
+      <span class="nm">${esc(p.name)}</span>${p.family.length && p.role ? `<span class="role">${esc(p.role)}</span>` : ""}<br>
+      <span class="tiny nw">${esc(p.phone || p.area || "미지정")}</span>
+    </span>
+    ${open ? `<span class="badge">${open}</span>` : ""}
+  </button>`;
 }
 function summary() {
   const month = today().slice(0, 7);
   let open = 0, done = 0, visits = 0;
   data.people.forEach(p => p.logs.forEach(l => {
     if (l.type === "기도부탁") { l.done ? done++ : open++; }
-    if (l.type === "심방" && l.date.startsWith(month)) visits++;
   }));
+  visits = onePerVisit(allLogs(["심방"])).filter(r => (r.log.date || "").startsWith(month)).length;
   return { open, done, visits };
 }
 
 /* 기도 */
-let prayerScope = "기도 중";
-function viewPrayer() {
-  const rows = allLogs(["기도부탁"]).filter(r => {
+const logMatches = (r, q) => nameMatches(r.person.name, q)
+  || (r.log.text + " " + (r.log.answer || "")).toLowerCase().includes(q.trim().toLowerCase());
+let prayerScope = "기도 중", prayerSearch = "";
+function prayerRows() {
+  return allLogs(["기도부탁"]).filter(r => {
     if (prayerScope === "기도 중" && r.log.done) return false;
     if (prayerScope === "응답됨" && !r.log.done) return false;
+    if (prayerScope === "긴급" && !isUrgent(r.log)) return false;
     if (areaFilter && r.person.area !== areaFilter) return false;
+    if (prayerSearch && !logMatches(r, prayerSearch)) return false;
     return true;
   });
+}
+function viewPrayer() {
   return `<div class="card">
+      <input type="search" id="pq" placeholder="이름이나 기도제목 찾기" value="${esc(prayerSearch)}" style="margin-bottom:9px">
       <div class="pills">
-        ${["기도 중", "응답됨", "전체"].map(s => `<button class="pill" aria-pressed="${prayerScope === s}" data-scope="${s}">${s}</button>`).join("")}
+        ${["기도 중", "긴급", "응답됨", "전체"].map(s => `<button class="pill" aria-pressed="${prayerScope === s}" data-scope="${s}">${s}</button>`).join("")}
       </div>
       <div class="pills" style="margin-top:7px">
         <button class="pill" aria-pressed="${!areaFilter}" data-area="">전 구역</button>
         ${data.areas.map(a => `<button class="pill" aria-pressed="${areaFilter === a}" data-area="${esc(a)}">${esc(a.replace("구역", ""))}</button>`).join("")}
       </div>
-      <p class="tiny" style="margin:9px 0 0">${rows.length}건</p>
     </div>
-    ${rows.length ? rows.map(r => logHTML(r, true)).join("") : `<div class="card"><p class="muted">해당하는 기도부탁이 없습니다.</p></div>`}`;
+    <div id="results">${prayerListHTML()}</div>`;
+}
+function prayerListHTML() {
+  const rows = prayerRows();
+  return `<p class="tiny" style="margin:0 4px">${rows.length}건</p>`
+    + (rows.length ? prayerGroupsHTML(rows) : `<div class="card"><p class="muted">해당하는 기도부탁이 없습니다.</p></div>`);
+}
+/* 지금 화면에 보이는 그대로 글로 옮겨 보낸다 */
+async function sharePrayers(area) {
+  const people = new Map();
+  prayerRows().filter(r => r.person.area === area).forEach(r => {
+    if (!people.has(r.person.id)) people.set(r.person.id, []);
+    people.get(r.person.id).push(r);
+  });
+  const text = ["[" + (area || "미지정") + " 기도제목]"].concat(
+    Array.from(people.values()).sort((a, b) => byName(a[0].person, b[0].person))
+      .map(g => [g[0].person.name].concat(urgentFirst(g).map(r => "- " + (isUrgent(r.log) ? "(긴급) " : "") + r.log.text + (r.log.done ? " (응답됨" + (r.log.answer ? ": " + r.log.answer : "") + ")" : ""))).join("\n"))
+  ).join("\n\n");
+  if (navigator.share) {
+    try { await navigator.share({ text }); return; }
+    catch (e) { if (e.name === "AbortError") return; }
+  }
+  try { await navigator.clipboard.writeText(text); toast("복사했습니다. 카카오톡에 붙여넣으세요."); }
+  catch (e) { toast("복사하지 못했습니다."); }
+}
+/* 구역 → 사람 → 기도제목. 구역은 설정에 적힌 차례, 미지정은 맨 뒤 */
+function prayerGroupsHTML(rows) {
+  const people = new Map();
+  rows.forEach(r => { if (!people.has(r.person.id)) people.set(r.person.id, []); people.get(r.person.id).push(r); });
+  const groups = Array.from(people.values()).map(urgentFirst)
+    .sort((a, b) => isUrgent(b[0].log) - isUrgent(a[0].log) || byName(a[0].person, b[0].person));
+  const extra = Array.from(new Set(groups.map(g => g[0].person.area)))
+    .filter(a => a && !data.areas.includes(a)).sort();
+  const canFold = !areaFilter && !prayerSearch, used = data.areas.concat(extra, [""]).filter(a => groups.some(g => g[0].person.area === a));
+  return (canFold ? foldAllHTML(used.map(a => "prayer:" + (a || "미지정"))) : "") + used.map(area => {
+    const here = groups.filter(g => g[0].person.area === area), title = area || "미지정";
+    const note = here.length + "명 · " + here.reduce((n, g) => n + g.length, 0) + "건", key = "prayer:" + title;
+    return `<div class="area-h" style="align-items:center">${canFold ? foldHTML(key, title, note) : `${esc(title)} <span class="tiny nw">${note}</span><span class="sp"></span>`}
+        <button class="btn ghost sm" data-share="${esc(area)}">공유</button></div>`
+      + (canFold && isFolded(key) ? "" : here.map(prayerCardHTML).join(""));
+  }).join("");
+}
+function prayerCardHTML(g) {
+  return `<div class="card">
+          <div class="row" style="margin-bottom:10px">${faceHTML(g[0].person, 32)}
+            <button class="nm" style="color:var(--accent)" data-open="${esc(g[0].person.id)}">${nameHTML(g[0].person)}</button>
+            <span class="sp"></span><span class="tiny" style="font-weight:700">${g.length}건</span></div>
+          ${g.map(prayerHTML).join("")}
+        </div>`;
+}
+function answerHTML(l) {
+  if (!l.done || !(l.answeredAt || l.answer)) return "";
+  return `<div class="answer">${["응답", l.answeredAt && `<span class="nw">${esc(l.answeredAt)}</span>`, l.answer && rich(l.answer)].filter(Boolean).join(" · ")}</div>`;
+}
+function prayerHTML(r) {
+  const l = r.log, ref = esc(r.person.id) + "|" + esc(l.k);
+  return `<div class="pray">
+    <div style="flex:1;min-width:0">
+      ${isUrgent(l) ? '<span class="urgent">긴급</span>' : ""}<div class="body">${rich(l.text)}</div>${answerHTML(l)}
+      <div class="row" style="margin-top:6px"><span class="tiny nw">${esc(l.date)}</span>
+        ${l.done ? `<span class="done">응답됨</span>` : ""}<span class="sp"></span>
+        <button class="btn ghost sm" data-toggle="${ref}">${l.done ? "기도 중으로" : "응답됨"}</button>
+        <button class="btn ghost sm" data-editlog="${ref}">고치기</button></div>
+    </div>
+  </div>`;
 }
 
 /* 심방 및 간증 */
-let recordScope = "전체";
-function viewRecords() {
+let recordScope = "전체", recordSearch = "";
+function recordListHTML() {
   const kinds = recordScope === "전체" ? ["심방", "간증"] : [recordScope];
-  const rows = allLogs(kinds).filter(r => !areaFilter || r.person.area === areaFilter);
+  const rows = onePerVisit(allLogs(kinds).filter(r => (!areaFilter || r.person.area === areaFilter) && (!recordSearch || logMatches(r, recordSearch))));
+  return `<p class="tiny" style="margin:0 4px 8px">${rows.length}건</p>`
+    + (rows.length ? rows.map(r => logHTML(r, true)).join("") : `<div class="card"><p class="muted">해당하는 기록이 없습니다.</p></div>`);
+}
+function viewRecords() {
   return `<div class="card">
+      <input type="search" id="rq" placeholder="이름이나 내용 찾기" value="${esc(recordSearch)}" style="margin-bottom:11px">
       <button class="btn" style="width:100%" data-act="import">에버노트 심방 노트 넣기</button>
+      <button class="btn ghost" style="width:100%;margin-top:8px" data-act="report">월 보고서</button>
       <p class="tiny" style="margin:9px 0 0">에버노트 노트를 그대로 붙여넣으면 심방과 기도부탁으로 나눠 들어갑니다.</p>
       <div class="pills" style="margin-top:11px">
         ${["전체", "심방", "간증"].map(s => `<button class="pill" aria-pressed="${recordScope === s}" data-rscope="${s}">${s}</button>`).join("")}
@@ -704,27 +1269,26 @@ function viewRecords() {
         <button class="pill" aria-pressed="${!areaFilter}" data-area="">전 구역</button>
         ${data.areas.map(a => `<button class="pill" aria-pressed="${areaFilter === a}" data-area="${esc(a)}">${esc(a.replace("구역", ""))}</button>`).join("")}
       </div>
-      <p class="tiny" style="margin:9px 0 0">${rows.length}건</p>
     </div>
-    ${rows.length ? rows.map(r => logHTML(r, true)).join("") : `<div class="card"><p class="muted">해당하는 기록이 없습니다.</p></div>`}`;
+    <div id="results">${recordListHTML()}</div>`;
 }
 
 function logHTML(r, withPerson) {
-  const l = r.log, p = r.person;
-  const colors = { "기도부탁": "var(--gold)", "간증": "var(--leaf)", "심방": "var(--sky)" };
+  const l = r.log, p = r.person, mates = companions(p, l);
+  const colors = { "기도부탁": "var(--t-pray)", "간증": "var(--t-testi)", "심방": "var(--t-visit)" };
   return `<div class="log ${esc(l.type)}">
     <div class="meta">
-      ${withPerson ? `<button class="nm" style="font-size:13px;color:var(--accent)" data-open="${esc(p.id)}">${esc(p.name)}</button>
+      ${withPerson ? `<button class="nm" style="font-size:calc(14.5px*var(--fs));color:var(--accent)" data-open="${esc(p.id)}">${nameHTML(p)}</button>
                       <span class="tiny">${esc(p.area || "미지정")}</span>` : ""}
       <span class="kind" style="color:${colors[l.type]}">${esc(l.type)}</span>
-      <span class="tiny">${esc(l.date)}</span>
-      ${l.done ? `<span class="done">응답됨</span>` : ""}
-      <span class="sp"></span>
-      ${l.type === "기도부탁"
+      <span class="tiny nw">${esc(l.date)}</span>
+      ${isUrgent(l) ? '<span class="urgent">긴급</span>' : ""}${l.done ? `<span class="done">응답됨</span>` : ""}
+      <span class="acts">${l.type === "기도부탁"
         ? `<button class="btn ghost sm" data-toggle="${esc(p.id)}|${esc(l.k)}">${l.done ? "기도 중으로" : "응답됨"}</button>` : ""}
-      <button class="btn ghost sm" data-dellog="${esc(p.id)}|${esc(l.k)}">지우기</button>
+      <button class="btn ghost sm" data-editlog="${esc(p.id)}|${esc(l.k)}">고치기</button></span>
     </div>
-    <div class="body">${esc(l.text)}</div>
+    <div class="body">${rich(l.text)}</div>${answerHTML(l)}
+    ${mates.length ? `<div class="tiny" style="margin-top:4px">함께: ${mates.map(x => esc(x.name)).join(", ")}</div>` : ""}
   </div>`;
 }
 
@@ -732,6 +1296,10 @@ function logHTML(r, withPerson) {
 function viewSettings() {
   const when = conf.lastSync ? new Date(conf.lastSync).toLocaleString("ko-KR") : "아직 없음";
   return `
+  <div class="card"><h2>글씨 크기</h2>
+    <div class="pills">${[["보통", 1], ["크게", 1.15], ["아주 크게", 1.3]].map(([t, v]) =>
+      `<button class="pill" aria-pressed="${ui.fs === v}" data-fs="${v}">${t}</button>`).join("")}</div></div>
+  <div class="card"><h2>잠금</h2>${lockSettingsHTML()}</div>
   <div class="card">
     <h2>Supabase 연결</h2>
     <div class="stack">
@@ -790,6 +1358,14 @@ function viewSettings() {
     </div>
   </div>
 
+  ${data.people.some(isSample) ? `<div class="card">
+    <h2>예시 자료</h2>
+    <div class="stack">
+      <button class="btn bad" data-act="clear-samples">예시 ${data.people.filter(isSample).length}명 모두 지우기</button>
+      <p class="tiny">직접 등록한 분은 지워지지 않습니다. 예시의 이름이나 전화번호를 고쳐 쓰신 분도 남습니다.</p>
+    </div>
+  </div>` : ""}
+
   <div class="card">
     <h2>홈 화면에 두기</h2>
     <p class="muted">사파리에서 이 쪽을 연 뒤 아래 공유 단추 → <b>홈 화면에 추가</b>를 누르면 앱처럼 쓸 수 있습니다.</p>
@@ -798,16 +1374,22 @@ function viewSettings() {
 
 /* ───────── 사람 상세 ───────── */
 let sheetPerson = null, sheetTab = "기록";
+const drafts = {};   // 아직 저장하지 않은 새 기록. 화면을 다시 그리거나 닫아도 남는다
 function openPerson(id) { sheetPerson = id; sheetTab = "기록"; paintSheet(); }
-function closeSheet() { sheetPerson = null; document.getElementById("sheetHost").innerHTML = ""; }
+function closeSheet() { sheetPerson = null; document.getElementById("sheetHost").innerHTML = ""; render(); }
 
+function roleSelect(p) {
+  return `<select data-role="${esc(p.id)}" aria-label="${esc(p.name)} 역할" style="width:auto;padding:7px 8px">
+    <option value="">역할</option>
+    ${FAMILY_ROLES.map(r => `<option${r === p.role ? " selected" : ""}>${r}</option>`).join("")}</select>`;
+}
 function paintSheet() {
   const host = document.getElementById("sheetHost");
   const p = personById(sheetPerson);
   if (!p) { host.innerHTML = ""; return; }
   const open = p.logs.filter(l => l.type === "기도부탁" && !l.done).length;
-  const logs = p.logs.slice().sort((a, b) => (a.date < b.date ? 1 : -1));
-  const fam = p.family.map(personById).filter(Boolean);
+  const logs = p.logs.slice().sort((a, b) => isUrgent(b) - isUrgent(a) || (a.date < b.date ? 1 : -1));
+  const fam = p.family.map(personById).filter(Boolean).sort(familyOrder);
 
   let body = "";
   if (sheetTab === "기록") {
@@ -816,8 +1398,10 @@ function paintSheet() {
         <h2>새 기록</h2>
         <div class="stack">
           <div class="pills">${LOG_TYPES.map(t => `<button class="pill" aria-pressed="${newLogType === t}" data-ntype="${t}">${t}</button>`).join("")}</div>
-          <input type="date" id="nDate" value="${esc(today())}">
-          <textarea id="nText" placeholder="내용을 적어 주세요"></textarea>
+          <input type="date" id="nDate" value="${esc((drafts[p.id] || {}).date || today())}">
+          <textarea id="nText" placeholder="내용을 적어 주세요">${esc((drafts[p.id] || {}).text)}</textarea>
+          ${newLogType === "기도부탁" ? urgentHTML("nUrgent", (drafts[p.id] || {}).urgent) : ""}
+          ${newLogType === "심방" ? familyPickHTML(p, (drafts[p.id] || {}).with || [], "nkin") : ""}
           <button class="btn" data-act="save-log">기록 저장</button>
         </div>
       </div>
@@ -826,21 +1410,29 @@ function paintSheet() {
   } else if (sheetTab === "정보") {
     body = `<div class="card"><div class="stack">
         <label class="f">이름<input type="text" data-field="name" value="${esc(p.name)}"></label>
+        ${data.people.some(x => x.name === p.name && x.id !== p.id) ? `<p class="tiny" style="margin:0;color:var(--t-pray)">같은 이름이 또 있습니다: ${data.people.filter(x => x.name === p.name && x.id !== p.id).map(x => esc(displayName(x))).join(", ")}</p>` : ""}
         <label class="f">구역<select data-field="area">
           <option value=""${p.area ? "" : " selected"}>미지정</option>
           ${data.areas.map(a => `<option${a === p.area ? " selected" : ""}>${esc(a)}</option>`).join("")}
           ${p.area && !data.areas.includes(p.area) ? `<option selected>${esc(p.area)}</option>` : ""}
         </select></label>
+        <label class="f">직분<select data-field="duty">
+          <option value="">없음</option><option${p.duty === DEACON ? " selected" : ""}>${DEACON}</option>
+        </select></label>
         <label class="f">연락처<input type="tel" data-field="phone" value="${esc(p.phone)}"></label>
+        <label class="f">주소<input type="text" data-field="address" value="${esc(p.address)}" placeholder="${esc(!p.address && homeAddress(p) ? "가족 주소: " + homeAddress(p) : "서울시 서초구 …")}"></label>
         <label class="f">생년월일<input type="text" data-field="birth" value="${esc(p.birth)}" placeholder="1980-01-31"></label>
         <label class="f">구원생일<input type="text" data-field="saved" value="${esc(p.saved)}" placeholder="2005-03-20"></label>
         <label class="f">메모<textarea data-field="memo">${esc(p.memo)}</textarea></label>
+        ${p.photo ? '<button class="btn ghost" data-act="del-photo">사진 지우기</button>' : ""}
         <button class="btn bad" data-act="del-person">이 성도 삭제</button>
       </div></div>`;
   } else {
     body = `<div class="card"><div class="stack">
-        ${fam.length ? fam.map(m => `<div class="row">
-            ${faceHTML(m, 34)}<span class="nm" style="flex:1">${esc(m.name)}</span>
+        ${fam.length ? `<div class="row">
+            ${faceHTML(p, 34)}<span class="nm" style="flex:1">${esc(p.name)}</span>${roleSelect(p)}</div>` : ""}
+        ${fam.length ? fam.map(m => `<div class="row" style="flex-wrap:wrap">
+            ${faceHTML(m, 34)}<span class="nm" style="flex:1">${esc(m.name)}</span>${roleSelect(m)}
             <button class="btn ghost sm" data-open="${esc(m.id)}">보기</button>
             <button class="btn ghost sm" data-leave="${esc(m.id)}">해제</button>
           </div>`).join("") : `<p class="muted">등록된 가족이 없습니다.</p>`}
@@ -848,7 +1440,7 @@ function paintSheet() {
           <select id="kin"><option value="">이름 고르기</option>
           ${data.people.filter(x => x.id !== p.id && !p.family.includes(x.id))
               .sort((a, b) => a.name.localeCompare(b.name, "ko"))
-              .map(x => `<option value="${esc(x.id)}">${esc(x.name)} ${esc(x.area)}</option>`).join("")}
+              .map(x => `<option value="${esc(x.id)}">${esc(displayName(x) === x.name ? x.name + " " + x.area : displayName(x))}</option>`).join("")}
           </select></label>
       </div></div>`;
   }
@@ -858,7 +1450,7 @@ function paintSheet() {
     <div class="detail-top">
       <div class="row">${faceHTML(p, 52)}
         <div style="flex:1;min-width:0">
-          <div style="font-size:19px;font-weight:800">${esc(p.name || "이름 없음")}</div>
+          <div style="font-size:calc(20px*var(--fs));font-weight:800">${esc(p.name || "이름 없음")}</div>
           <div>
             <span class="chip">${esc(p.area || "구역 미지정")}</span>
             ${p.phone ? `<span class="chip">${esc(p.phone)}</span>` : ""}
@@ -866,6 +1458,11 @@ function paintSheet() {
           </div>
         </div>
       </div>
+      <div class="calls"><button class="btn" style="flex:1;background:#fff;color:#0a2155" data-plan="${esc(p.id)}">${p.plan ? "심방 예정 " + esc(p.plan) : "심방 예정 잡기"}</button>
+        <label class="btn" style="flex:1;background:#fff;color:#0a2155">${p.photo ? "사진 바꾸기" : "사진 넣기"}<input type="file" id="photoFile" accept="image/*" hidden></label></div>
+      ${dialable(p.phone) ? `<div class="calls"><a class="btn" href="tel:${dialable(p.phone)}">전화</a><a class="btn" href="sms:${dialable(p.phone)}">문자</a></div>` : ""}
+      ${homeAddress(p) ? `<div class="calls"><a class="btn" target="_blank" rel="noopener noreferrer" href="${esc(naverMap(homeAddress(p)))}">네이버 지도</a>
+        <a class="btn" target="_blank" rel="noopener noreferrer" href="${esc(appleRoute(homeAddress(p)))}">애플 길찾기</a></div>` : ""}
     </div>
     <div class="pills" style="margin-bottom:10px">
       ${["기록", "정보", "가족"].map(t => `<button class="pill" aria-pressed="${sheetTab === t}" data-stab="${t}">${t}</button>`).join("")}
@@ -878,6 +1475,7 @@ function paintSheet() {
 
 /* ───────── 에버노트 붙여넣기 화면 ───────── */
 function openImport() {
+  noteChoices = {}; paintPreview._v = null;
   const host = document.getElementById("sheetHost");
   host.innerHTML = `<div class="sheet" data-close="1"><div class="inner">
     <div class="grab"></div>
@@ -893,10 +1491,12 @@ function openImport() {
     </div>
   </div></div>`;
 }
+let noteChoices = {};
 function paintPreview() {
   const raw = (document.getElementById("noteRaw") || {}).value || "";
   const v = parseVisitNote(raw);
   const ok = v.name && (v.visit || v.prayers.length);
+  const unclear = ok ? unclearNames(v, noteChoices) : [], ready = ok && unclear.every(u => noteChoices[u.name]);
   document.getElementById("preview").innerHTML = ok ? `
     <div class="card" style="margin:0">
       <div class="stack">
@@ -905,53 +1505,493 @@ function paintPreview() {
         <div class="row"><span class="tiny" style="width:58px">날짜</span><span>${esc(v.date)}</span></div>
         <div class="row"><span class="tiny" style="width:58px">가족</span><span>${esc(v.family.join(", ") || "없음")}</span></div>
         <div class="row"><span class="tiny" style="width:58px">기도</span><span>${v.prayers.length}건</span></div>
-        <div class="body" style="white-space:pre-wrap;font-size:13.5px">${esc(v.visit || "심방 내용 없음")}</div>
+        <div class="body" style="white-space:pre-wrap;font-size:calc(15px*var(--fs))">${esc(v.visit || "심방 내용 없음")}</div>
       </div>
+      ${unclear.length ? `<div class="stack" style="margin-top:12px"><b style="color:var(--t-pray)">이름이 같은 분이 있습니다. 누구인지 골라 주세요.</b>
+        ${unclear.map(u => `<label class="f">${esc(u.name)}<select data-who="${esc(u.name)}"><option value="">고르세요</option>
+          ${u.people.map(p => `<option value="${esc(p.id)}"${noteChoices[u.name] === p.id ? " selected" : ""}>${esc([p.name, p.area || "미지정", p.phone].filter(Boolean).join(" · "))}</option>`).join("")}
+          <option value="new"${noteChoices[u.name] === "new" ? " selected" : ""}>새로 등록</option></select></label>`).join("")}</div>` : ""}
     </div>` : `<p class="muted">이름과 내용을 찾지 못했습니다. 제목에 “…s 심방”이 들어가 있는지 확인해 주세요.</p>`;
-  document.querySelector('[data-act="apply-note"]').disabled = !ok;
-  paintPreview._v = ok ? v : null;
+  document.querySelector('[data-act="apply-note"]').disabled = !ready;
+  paintPreview._v = ready ? v : null;
+}
+
+/* ───────── 기록 고치기, 빠른 기록 ───────── */
+let editing = null;   // { pid, k, type }
+/* 기도가 응답되었을 때 날짜와 한 줄을 남긴다 */
+function openAnswer(pid, k) {
+  const p = personById(pid), l = p && p.logs.find(x => x.k === k);
+  if (!l) return;
+  editing = { pid, k, type: l.type };
+  openOver(`<h2>${esc(p.name)}님의 기도 응답</h2><div class="stack">
+    <p class="muted" style="margin:0">${rich(l.text)}</p>
+    <label class="f">응답된 날<input type="date" id="aDate" value="${today()}"></label>
+    <label class="f">어떻게 응답되었나요? (비워 두어도 됩니다)<textarea id="aText">${esc(l.answer)}</textarea></label>
+    <label class="row"><input type="checkbox" id="aStory" style="width:22px;height:22px"> 간증 기록으로도 남기기</label>
+    <button class="btn" data-act="save-answer">응답됨으로 표시</button>
+    <button class="btn ghost" data-act="close-over">취소</button></div>`);
+}
+/* 심방할 날을 정한다 */
+function openPlan(pid) {
+  const p = personById(pid);
+  if (!p) return;
+  editing = { pid };
+  openOver(`<h2>${esc(p.name)}님 심방 예정</h2><div class="stack">
+    <label class="f">날짜<input type="date" id="pDate" value="${esc(p.plan || today())}"></label>
+    <label class="f">시간, 장소<input type="text" id="pNote" placeholder="예: 오후 2시 댁" value="${esc(p.planNote)}"></label>
+    <button class="btn" data-act="save-plan">저장</button>
+    <div class="row"><button class="btn ghost" style="flex:1" data-act="close-over">취소</button>
+      ${p.plan ? '<button class="btn bad" data-act="clear-plan">예정 지우기</button>' : ""}</div></div>`);
+}
+
+/* ───────── 월 보고서 ───────── */
+let rep = { month: "", area: "", detail: false };
+function monthReport(month, area) {
+  const extra = Array.from(new Set(data.people.map(p => p.area))).filter(a => a && !data.areas.includes(a)).sort();
+  const out = { counts: [], visits: [], answers: [] }, shared = new Map();
+  data.areas.concat(extra, [""]).filter(a => !area || a === area).forEach(a => {
+    const people = data.people.filter(p => p.area === a).sort(familyOrder);
+    if (!people.length && !data.areas.includes(a)) return;
+    const c = { area: a || "미지정", people: people.length, visits: 0, prayers: 0, answers: 0, stories: 0 };
+    people.forEach(p => p.logs.forEach(l => {
+      if ((l.date || "").startsWith(month)) {
+        // 가족을 함께 심방한 것은 한 번으로 센다
+        if (l.type === "심방" && l.together && shared.has(l.together)) shared.get(l.together).name += "·" + p.name;
+        else if (l.type === "심방") {
+          const row = { date: l.date, name: p.name, area: c.area, text: l.text };
+          if (l.together) shared.set(l.together, row);
+          c.visits++; out.visits.push(row);
+        }
+        else if (l.type === "기도부탁") c.prayers++;
+        else c.stories++;
+      }
+      if (l.type === "기도부탁" && l.done && (l.answeredAt || "").startsWith(month)) {
+        c.answers++;
+        out.answers.push({ date: l.answeredAt, name: p.name, area: c.area, text: l.text + (l.answer ? " → " + l.answer : "") });
+      }
+    }));
+    out.counts.push(c);
+  });
+  const order = (x, y) => x.date < y.date ? -1 : x.date > y.date ? 1 : byName(x, y);
+  out.visits.sort(order); out.answers.sort(order);
+  out.total = out.counts.reduce((t, c) => { ["people", "visits", "prayers", "answers", "stories"].forEach(k => { t[k] = (t[k] || 0) + c[k]; }); return t; }, { area: "합계" });
+  return out;
+}
+function reportHTML() {
+  const r = monthReport(rep.month, rep.area), [y, m] = rep.month.split("-");
+  const row = (c, tag) => `<tr>${[c.area, c.people, c.visits, c.prayers, c.answers, c.stories].map(v => `<${tag}>${esc(v)}</${tag}>`).join("")}</tr>`;
+  const part = (title, list) => `<h3>${title} (${list.length}건)</h3>` + (list.map(l => `<div class="r"><span class="nw">${esc(l.date)}</span>
+    <b>${esc(l.name)}</b> (${esc(l.area)})${rep.detail ? `<div>${rich(l.text)}</div>` : ""}</div>`).join("") || `<div class="r">없음</div>`);
+  return `<h1>서초교구 ${y}년 ${Number(m)}월 보고서</h1><div class="r">작성일 ${today()}</div>
+    <table><tr><th>구역</th><th>인원</th><th>심방</th><th>새 기도</th><th>응답</th><th>간증</th></tr>
+      ${r.counts.map(c => row(c, "td")).join("")}${r.counts.length > 1 ? row(r.total, "th") : ""}</table>
+    ${part("심방", r.visits)}${part("응답된 기도", r.answers)}`;
+}
+function openReport() {
+  if (!rep.month) rep.month = today().slice(0, 7);
+  const now = Number(today().slice(0, 4)) * 12 + Number(today().slice(5, 7)) - 1;
+  const months = Array.from({ length: 24 }, (_, i) => Math.floor((now - i) / 12) + "-" + String((now - i) % 12 + 1).padStart(2, "0"));
+  openOver(`<div class="stack noprint" style="margin-bottom:12px"><h2 style="margin:0">월 보고서</h2>
+      <div class="row"><select id="rMonth" aria-label="달">${months.map(m => `<option${m === rep.month ? " selected" : ""}>${m}</option>`).join("")}</select>
+        <select id="rArea" aria-label="구역"><option value="">전 구역</option>${data.areas.map(a => `<option${a === rep.area ? " selected" : ""}>${esc(a)}</option>`).join("")}</select></div>
+      <label class="row"><input type="checkbox" id="rDetail" style="width:22px;height:22px"${rep.detail ? " checked" : ""}> 내용도 넣기</label>
+      <div class="row"><button class="btn" style="flex:1" data-act="print">인쇄 / PDF</button><button class="btn ghost" style="flex:1" data-act="close-over">닫기</button></div>
+      <p class="tiny" style="margin:0">‘응답’은 응답된 날을 적은 기도만 셉니다.</p></div>
+    <div id="report">${reportHTML()}</div>`);
+}
+const newQuick = () => ({ pid: "", q: "", type: "기도부탁", date: today(), text: "", fromPlan: false, urgent: false, with: [] });
+let quick = newQuick();   // 닫았다 다시 열어도 쓰던 글이 남는다
+const kindPills = (now, attr) => `<div class="pills">${LOG_TYPES.map(t =>
+  `<button class="pill" aria-pressed="${now === t}" ${attr}="${t}">${t}</button>`).join("")}</div>`;
+const urgentHTML = (id, on) => `<label class="check"><input type="checkbox" id="${id}"${on ? " checked" : ""}> 긴급 기도 (맨 위에 보입니다)</label>`;
+/* 함께 심방한 가족 고르기 */
+function familyPickHTML(p, picked, attr) {
+  const kin = familyOf(p);
+  if (!kin.length) return "";
+  const all = kin.every(x => picked.includes(x.id));
+  return `<div><span class="tiny">함께 심방한 가족</span><div class="pills" style="margin-top:6px;flex-wrap:wrap">
+    ${kin.length > 1 ? `<button class="pill" aria-pressed="${all}" data-${attr}="*">가족 모두</button>` : ""}
+    ${kin.map(x => `<button class="pill" aria-pressed="${picked.includes(x.id)}" data-${attr}="${esc(x.id)}">${esc(x.name)}</button>`).join("")}</div></div>`;
+}
+function flipKin(p, picked, id) {
+  const all = familyOf(p).map(x => x.id);
+  if (id === "*") return all.every(x => picked.includes(x)) ? [] : all;
+  return picked.includes(id) ? picked.filter(x => x !== id) : picked.concat(id);
+}
+function openOver(inner) {
+  document.getElementById("overHost").innerHTML =
+    `<div class="sheet over" data-closeover="1"><div class="inner"><div class="grab"></div><div class="card">${inner}</div></div></div>`;
+}
+function closeOver() { document.getElementById("overHost").innerHTML = ""; editing = null; }
+function openEdit(pid, k) {
+  const p = personById(pid), l = p && p.logs.find(x => x.k === k);
+  if (!l) return;
+  editing = { pid, k, type: l.type };
+  openOver(`<h2>${esc(p.name)}님의 기록 고치기</h2><div class="stack">
+    ${kindPills(l.type, "data-etype")}
+    <input type="date" id="eDate" value="${esc(l.date)}">
+    <textarea id="eText" style="min-height:150px">${esc(l.text)}</textarea>
+    ${l.done ? "" : urgentHTML("eUrgent", l.urgent).replace('<label class="check"', l.type === "기도부탁" ? '<label class="check"' : '<label class="check" hidden')}
+    ${companions(p, l).length ? `<p class="tiny" style="margin:0">함께: ${companions(p, l).map(x => esc(x.name)).join(", ")}<br>저장하면 이 가족의 기록도 같이 고쳐집니다. 지우기는 이분 것만 지웁니다.</p>` : ""}
+    ${l.done ? `<label class="f">응답된 날<input type="date" id="eAnsAt" value="${esc(l.answeredAt)}"></label>
+      <label class="f">응답 내용<textarea id="eAns" style="min-height:60px">${esc(l.answer)}</textarea></label>` : ""}
+    <button class="btn" data-act="save-edit">저장</button>
+    <div class="row"><button class="btn ghost" style="flex:1" data-act="close-over">취소</button>
+      <button class="btn bad" data-dellog="${esc(pid)}|${esc(k)}">지우기</button></div>
+  </div>`);
+}
+function quickPickHTML() {
+  const q = quick.q.trim();
+  const list = data.people.filter(p => nameMatches(p.name, q)).sort(byName);
+  return list.slice(0, 30).map(p => `<button class="pill" data-pick="${esc(p.id)}">${esc(displayName(p) === p.name ? p.name + " " + p.area.replace("구역", "") : displayName(p))}</button>`).join("")
+    + (q.length > 1 && !/^[ㄱ-ㅎ]+$/.test(q) ? `<button class="pill" aria-pressed="true" data-act="quick-new">${list.some(p => p.name === q) ? "+ 같은 이름의 다른 분 등록" : `+ ‘${esc(q)}’ 새로 등록`}</button>` : "");
+}
+function openQuick() {
+  const p = personById(quick.pid);
+  if (!p) quick.pid = "";
+  openOver(`<h2>빠른 기록</h2><div class="stack">
+    ${p ? `<div class="row">${faceHTML(p, 36)}<span class="nm">${esc(p.name)}</span><span class="tiny">${esc(p.area || "미지정")}</span>
+             <span class="sp"></span><button class="btn ghost sm" data-act="quick-repick">다른 분</button></div>`
+        : `<input type="search" id="qName" placeholder="이름을 적으세요" value="${esc(quick.q)}">
+           <div class="pick" id="qPick">${quickPickHTML()}</div>`}
+    ${kindPills(quick.type, "data-qtype")}
+    <input type="date" id="qDate" value="${esc(quick.date)}">
+    <textarea id="qText" style="min-height:120px" placeholder="내용을 적어 주세요">${esc(quick.text)}</textarea>
+    ${quick.type === "기도부탁" ? urgentHTML("qUrgent", quick.urgent) : ""}
+    ${quick.type === "심방" && p ? familyPickHTML(p, quick.with, "qkin") : ""}
+    <button class="btn" data-act="save-quick">저장</button>
+    <button class="btn ghost" data-act="close-over">닫기</button>
+  </div>`);
+}
+
+/* ───────── 사진 ───────── */
+/* 가운데를 정사각형으로 잘라 작게 저장한다. 이 기기의 저장 공간이 작아 크기를 줄인다 */
+async function setPhoto(pid, file) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = new Image();
+    img.src = url;
+    await img.decode();
+    const side = Math.min(img.naturalWidth, img.naturalHeight), c = document.createElement("canvas");
+    c.width = c.height = 200;
+    const g = c.getContext("2d");
+    g.fillStyle = "#fff"; g.fillRect(0, 0, 200, 200);
+    g.drawImage(img, (img.naturalWidth - side) / 2, (img.naturalHeight - side) / 2, side, side, 0, 0, 200, 200);
+    const p = personById(pid);
+    if (!p) return;
+    const was = p.photo;
+    p.photo = c.toDataURL("image/jpeg", .8);
+    if (!saveLocal()) { p.photo = was; saveLocal(); return; }
+    touch(p);
+    commit("사진을 넣었습니다.");
+    if (sheetPerson === pid) paintSheet();
+  } catch (e) { toast("이 사진은 읽을 수 없습니다."); }
+  finally { URL.revokeObjectURL(url); }
+}
+
+/* ───────── 연락처 파일 ───────── */
+/* "+82 10-1234-5678" 과 "01012345678" 을 같은 번호로 본다 */
+function phoneKey(raw) {
+  const n = dialable(raw);
+  return n.startsWith("+82") ? "0" + n.slice(3).replace(/^0+/, "") : n;
+}
+function prettyPhone(raw) {
+  const n = phoneKey(raw);
+  return /^01\d{8,9}$/.test(n) ? n.slice(0, 3) + "-" + n.slice(3, -4) + "-" + n.slice(-4) : String(raw).trim();
+}
+function readVCards(text) {
+  // 접힌 줄을 편다. 옛 형식(2.1)은 줄 끝의 = 로 이어진다
+  const raw = text.replace(/\r\n?/g, "\n").replace(/\n[ \t]/g, "").split("\n"), lines = [];
+  for (let i = 0; i < raw.length; i++) {
+    let s = raw[i];
+    while (/^[^:]*QUOTED-PRINTABLE/i.test(s) && s.endsWith("=") && i + 1 < raw.length) s = s.slice(0, -1) + raw[++i];
+    lines.push(s);
+  }
+  const plain = v => v.replace(/\\n/gi, " ").replace(/\\([,;:\\])/g, "$1").trim();
+  const split = v => v.replace(/\\;/g, "\u0001").split(";").map(x => plain(x.replace(/\u0001/g, ";")));
+  const out = [];
+  let c = null;
+  lines.forEach(line => {
+    const at = line.indexOf(":");
+    if (at < 0) return;
+    const head = line.slice(0, at).toUpperCase().replace(/^[^.;]+\./, ""), key = head.split(";")[0];
+    let v = line.slice(at + 1);
+    if (head.includes("QUOTED-PRINTABLE")) {
+      const bytes = [];
+      for (let i = 0; i < v.length; i++) {
+        if (v[i] === "=" && /^[0-9A-F]{2}$/i.test(v.substr(i + 1, 2))) { bytes.push(parseInt(v.substr(i + 1, 2), 16)); i += 2; }
+        else bytes.push(...new TextEncoder().encode(v[i]));
+      }
+      v = new TextDecoder().decode(new Uint8Array(bytes));
+    }
+    if (key === "BEGIN") { c = { name: "", full: "", org: "", tels: [], birth: "", address: "" }; return; }
+    if (!c) return;
+    if (key === "N") {
+      const n = split(v), parts = [n[0], n[1], n[2]].map(x => x || "");
+      c.name = /[A-Za-z]/.test(parts.join("")) ? [parts[1], parts[2], parts[0]].filter(Boolean).join(" ") : parts.join("");
+    } else if (key === "FN") c.full = plain(v);
+    else if (key === "ORG") c.org = plain(split(v)[0]);
+    else if (key === "TEL") c.tels.push(plain(v).replace(/^tel:/i, ""));
+    else if (key === "BDAY") {
+      const d = readDay(v.replace(/T.*$/, "").replace(/^--(\d\d)-?(\d\d)$/, "$1-$2"));
+      const pad = n => String(n).padStart(2, "0");
+      if (d) c.birth = (d.year ? d.year + "-" : "") + pad(d.month) + "-" + pad(d.day);
+      if (/OMIT-YEAR/.test(head)) c.birth = c.birth.slice(-5);
+    } else if (key === "ADR" && !c.address) {
+      const a = split(v);
+      c.address = [a[4], a[3], a[2], a[1]].filter(Boolean).join(" ").replace(/\s+/g, " ");
+    } else if (key === "END") {
+      const name = c.name || (c.full === c.org ? "" : c.full);   // 회사 전화 같은 것은 뺀다
+      const tel = c.tels.find(t => phoneKey(t).startsWith("01")) || c.tels[0] || "";
+      if (name) out.push({ id: "c" + out.length, name, phone: prettyPhone(tel), birth: c.birth, address: c.address });
+      c = null;
+    }
+  });
+  return out.sort(byName);
+}
+/* 번호가 같으면 있는 분, 이름만 있고 번호가 비었으면 채울 수 있는 분 */
+function cardStatus(card) {
+  const key = phoneKey(card.phone), same = data.people.filter(p => p.name === card.name);
+  if (key && same.some(p => phoneKey(p.phone) === key)) return { kind: "have", label: "이미 있음" };
+  if (!same.length) return { kind: "new", label: "" };
+  if (same.length === 1 && !phoneKey(same[0].phone) && key) return { kind: "fill", id: same[0].id, label: "빈 칸 채우기" };
+  return key ? { kind: "same", label: "같은 이름 있음" } : { kind: "have", label: "이미 있음" };
+}
+let cards = [], cardPicked = new Set(), cardSearch = "";
+const cardsShown = () => cards.filter(c => nameMatches(c.name, cardSearch) || c.phone.includes(cardSearch));
+function cardListHTML() {
+  return cardsShown().map(c => { const s = cardStatus(c); return `<label class="pickrow"><input type="checkbox" data-card="${c.id}"${cardPicked.has(c.id) ? " checked" : ""}${s.kind === "have" ? " disabled" : ""}>
+      <span class="mid"><b>${esc(c.name)}</b> <span class="tiny nw">${esc(c.phone)}</span></span>
+      <span class="tiny nw"${s.kind === "same" ? ' style="color:var(--t-pray)"' : ""}>${s.label}</span></label>`; }).join("")
+    || `<p class="muted">찾는 분이 없습니다.</p>`;
+}
+function openContacts() {
+  openOver(`<h2>연락처에서 가져오기</h2><div class="stack">
+    ${cards.length ? `<input type="search" id="cq" placeholder="이름, 번호 찾기" value="${esc(cardSearch)}">
+      <button class="btn ghost sm" data-act="cards-all">보이는 분 모두 고르기</button>
+      <div id="cardList" style="max-height:42vh;overflow:auto">${cardListHTML()}</div>
+      <label class="f">구역<select id="cArea"><option value="">미지정</option>${data.areas.map(a => `<option${a === areaFilter ? " selected" : ""}>${esc(a)}</option>`).join("")}</select></label>
+      <button class="btn" id="cardGo" data-act="cards-go"${cardPicked.size ? "" : " disabled"}>${cardPicked.size}명 가져오기</button>`
+    : `<p class="muted" style="margin:0">아이폰 연락처 앱에서 목록을 내보내 ‘파일에 저장’한 뒤, 그 파일(.vcf)을 고르세요. 고른 분만 수첩에 들어갑니다.</p>
+      <label class="btn">연락처 파일 고르기<input type="file" id="vcf" accept=".vcf,text/vcard,text/x-vcard" hidden></label>`}
+    <button class="btn ghost" data-act="close-over">닫기</button></div>`);
+}
+function paintCards() {
+  document.getElementById("cardList").innerHTML = cardListHTML();
+  const go = document.getElementById("cardGo");
+  go.disabled = !cardPicked.size; go.textContent = cardPicked.size + "명 가져오기";
+}
+/* 있는 분은 빈 칸만 채우고 적어 둔 것은 덮지 않는다 */
+function importCards(list, area) {
+  let added = 0, filled = 0;
+  list.forEach(c => {
+    const s = cardStatus(c);
+    if (s.kind === "have") return;
+    if (s.kind === "fill") {
+      const p = personById(s.id);
+      p.phone = c.phone; p.birth = p.birth || c.birth; p.address = p.address || c.address; p.area = p.area || area;
+      touch(p); filled++;
+    } else { Object.assign(addPerson(c.name, area), { phone: c.phone, birth: c.birth, address: c.address }); added++; }
+  });
+  return { added, filled };
+}
+
+/* ───────── 화면 잠금 ───────── */
+/* 다른 사람이 화면을 보지 못하게 가리는 잠금이다. 자료를 암호로 바꾸는 것은 아니다. */
+const KEY_UI = "gyogu.ui";
+let ui = { fs: 1, lock: null, folded: [] };   // lock: { salt, hash, cred, bad, until }
+let locked = false, hiddenAt = 0;
+function loadUI() {
+  try { ui = Object.assign(ui, JSON.parse(localStorage.getItem(KEY_UI) || "{}")); } catch (e) {}
+  document.documentElement.style.setProperty("--fs", ui.fs);
+}
+function saveUI() { try { localStorage.setItem(KEY_UI, JSON.stringify(ui)); } catch (e) {} }
+const b64 = buf => btoa(String.fromCharCode(...new Uint8Array(buf)));
+const unb64 = t => Uint8Array.from(atob(t), c => c.charCodeAt(0));
+async function hashCode(code, salt) {
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(code), "PBKDF2", false, ["deriveBits"]);
+  return b64(await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: unb64(salt), iterations: 200000 }, key, 256));
+}
+function setLocked(on) {
+  locked = on;
+  ["main", "nav", "fab", "sheetHost", "overHost"].forEach(id => { document.getElementById(id).inert = on; });
+  document.querySelector("header").inert = on;
+  if (on) document.getElementById("toastHost").innerHTML = "";
+  document.getElementById("lockHost").innerHTML = !on ? "" : `<form class="lock" id="lockForm">
+    <div style="font-size:calc(21px*var(--fs));font-weight:800">교구 수첩이 잠겨 있습니다</div>
+    <input type="password" id="lockCode" inputmode="numeric" autocomplete="off" aria-label="잠금 숫자" placeholder="••••">
+    <div id="lockMsg" role="alert" style="min-height:1.6em"></div>
+    <button class="btn" type="submit" style="min-width:180px;background:#fff;color:#0a2155">열기</button>
+    ${ui.lock.cred ? '<button class="link" type="button" data-act="face">Face ID로 열기</button>' : ""}
+    <button class="link" type="button" data-act="forgot">숫자를 잊었어요</button></form>`;
+}
+const lockMsg = t => { const el = document.getElementById("lockMsg"); if (el) el.textContent = t; };
+async function tryCode() {
+  const wait = Math.ceil(((ui.lock.until || 0) - Date.now()) / 1000);
+  if (wait > 0) { lockMsg(wait + "초 뒤에 다시 해 주세요."); return; }
+  const input = document.getElementById("lockCode"), code = input.value;
+  if (await hashCode(code, ui.lock.salt) === ui.lock.hash) {
+    ui.lock.bad = 0; ui.lock.until = 0; saveUI(); setLocked(false); return;
+  }
+  ui.lock.bad = (ui.lock.bad || 0) + 1;
+  if (ui.lock.bad % 5 === 0) ui.lock.until = Date.now() + 30000;
+  saveUI();
+  input.value = "";
+  lockMsg(ui.lock.bad % 5 === 0 ? "5번 틀려 30초 동안 쉽니다." : "숫자가 맞지 않습니다.");
+}
+async function faceOpen() {
+  try {
+    await navigator.credentials.get({ publicKey: { challenge: crypto.getRandomValues(new Uint8Array(32)),
+      allowCredentials: [{ type: "public-key", id: unb64(ui.lock.cred), transports: ["internal"] }], userVerification: "required", timeout: 60000 } });
+    setLocked(false);
+  } catch (e) { lockMsg("Face ID로 열지 못했습니다. 숫자를 넣어 주세요."); }
+}
+async function faceSetup() {
+  try {
+    const made = await navigator.credentials.create({ publicKey: {
+      challenge: crypto.getRandomValues(new Uint8Array(32)), rp: { name: "교구 수첩" },
+      user: { id: crypto.getRandomValues(new Uint8Array(16)), name: "gyogu", displayName: "교구 수첩" },
+      pubKeyCredParams: [{ type: "public-key", alg: -7 }, { type: "public-key", alg: -257 }],
+      authenticatorSelection: { authenticatorAttachment: "platform", userVerification: "required" }, timeout: 60000 } });
+    ui.lock.cred = b64(made.rawId); saveUI(); render(); toast("Face ID를 켰습니다.");
+  } catch (e) { toast("이 기기에서는 Face ID를 켜지 못했습니다."); }
+}
+/* 잊었을 때는 동기화 계정의 비밀번호로 본인임을 확인하고 잠금을 푼다 */
+async function forgotCode() {
+  if (!configured() || !conf.email) { lockMsg("동기화 계정이 없어 여기서는 풀 수 없습니다."); return; }
+  const pass = prompt(conf.email + " 계정의 비밀번호를 넣으면 잠금이 꺼집니다.");
+  if (!pass) return;
+  try { await signIn(conf.email, pass); ui.lock = null; saveUI(); setLocked(false); render(); toast("잠금을 껐습니다. 새로 정해 주세요."); }
+  catch (e) { lockMsg("확인하지 못했습니다: " + (e.message || e)); }
+}
+async function setCode() {
+  const a = document.getElementById("newCode").value, b = document.getElementById("newCode2").value;
+  if (!/^\d{4,8}$/.test(a)) { toast("숫자 4~8자리로 정해 주세요."); return; }
+  if (a !== b) { toast("두 번 넣은 숫자가 다릅니다."); return; }
+  const salt = b64(crypto.getRandomValues(new Uint8Array(16)));
+  ui.lock = { salt, hash: await hashCode(a, salt), cred: "", bad: 0, until: 0 };
+  saveUI(); render(); toast("잠금을 켰습니다.");
+}
+function lockSettingsHTML() {
+  if (!window.isSecureContext) return `<p class="muted" style="margin:0">잠금은 https 주소에서만 쓸 수 있습니다.</p>`;
+  if (ui.lock) return `<div class="stack"><p class="muted" style="margin:0">켜져 있습니다. 앱을 열 때, 1분 넘게 다른 앱을 쓰다 돌아올 때 잠깁니다.</p>
+    <div class="row">${!ui.lock.cred && window.PublicKeyCredential ? '<button class="btn" data-act="face-setup">Face ID 함께 쓰기</button>' : ""}
+      <button class="btn ghost" data-act="lock-off">잠금 끄기</button></div></div>`;
+  return `<div class="stack"><input type="password" id="newCode" inputmode="numeric" autocomplete="off" placeholder="숫자 4~8자리">
+    <input type="password" id="newCode2" inputmode="numeric" autocomplete="off" placeholder="한 번 더">
+    <button class="btn" data-act="lock-on">잠금 켜기</button></div>`;
 }
 
 /* ───────── 누르기 처리 ───────── */
 let newLogType = "기도부탁";
 
 document.addEventListener("click", (ev) => {
-  const el = ev.target.closest("[data-tab],[data-act],[data-open],[data-area],[data-scope],[data-rscope],[data-stab],[data-ntype],[data-toggle],[data-dellog],[data-leave],[data-delarea],[data-findname],[data-close]");
+  const el = ev.target.closest("[data-tab],[data-act],[data-open],[data-area],[data-scope],[data-rscope],[data-stab],[data-ntype],[data-toggle],[data-dellog],[data-leave],[data-delarea],[data-findname],[data-undeacon],[data-editlog],[data-etype],[data-qtype],[data-pick],[data-share],[data-fold],[data-foldall],[data-sound],[data-plan],[data-visit],[data-qkin],[data-nkin],[data-one],[data-home],[data-moveto],[data-frole],[data-fs],[data-closeover],[data-close]");
   if (!el) return;
   const d = el.dataset;
 
-  if (d.close && el.classList.contains("sheet")) { closeSheet(); return; }
-  if (d.tab) { tab = d.tab; render(); return; }
-  if (d.open) { openPerson(d.open); return; }
+  if (d.closeover) { if (ev.target === el) closeOver(); return; }
+  if (d.editlog) { openEdit(...d.editlog.split("|")); return; }
+  if (d.etype || d.qtype) {
+    if (d.qtype) { quick.type = d.qtype; openQuick(); return; }
+    editing.type = d.etype;
+    const box = document.getElementById("eUrgent"); if (box) box.parentNode.hidden = d.etype !== "기도부탁";
+    el.parentNode.querySelectorAll(".pill").forEach(b => b.setAttribute("aria-pressed", b === el));
+    return;
+  }
+  if (d.one) { flipPicked([d.one]); return; }
+  if (d.home) { flipPicked(d.home.split("|")); return; }
+  if (d.frole) {
+    const [id, role] = d.frole.split("|"), p = personById(id);
+    if (p) famRoles[id] = (famRoles[id] === undefined ? p.role : famRoles[id]) === role ? "" : role;
+    el.parentNode.querySelectorAll(".pill").forEach(b => b.setAttribute("aria-pressed", b.dataset.frole === id + "|" + famRoles[id]));
+    return;
+  }
+  if (d.moveto !== undefined) {
+    const area = d.moveto, before = moveArea(chosen().map(p => p.id), area), place = area || "미지정";
+    closeOver(); endPicking(); commit();
+    if (!before.size) { toast("이미 모두 " + place + "입니다."); return; }
+    toast(before.size + "명을 옮겼습니다", () => before.forEach((was, id) => {
+      const p = personById(id);
+      if (p && p.area === area) { p.area = was; touch(p); }
+    }));
+    return;
+  }
+  if (d.pick) { quick.pid = d.pick; quick.with = []; openQuick(); return; }
+  if (d.qkin) { quick.with = flipKin(personById(quick.pid), quick.with, d.qkin); openQuick(); return; }
+  if (d.nkin) {
+    const p = personById(sheetPerson), was = drafts[p.id] || {};
+    drafts[p.id] = Object.assign({ date: document.getElementById("nDate").value, text: document.getElementById("nText").value }, was, { with: flipKin(p, was.with || [], d.nkin) });
+    paintSheet(); return;
+  }
+  if (d.fold || d.foldall) {
+    const keys = d.fold ? [d.fold] : d.foldall.split("|"), all = keys.every(isFolded);
+    ui.folded = ui.folded.filter(k => !keys.includes(k)).concat(all ? [] : keys);
+    saveUI(); render(); return;
+  }
+  if (d.sound) { initial = initial === d.sound ? "" : d.sound; render(); return; }
+  if (d.plan) { openPlan(d.plan); return; }
+  if (d.visit) { quick = Object.assign(newQuick(), { pid: d.visit, type: "심방", fromPlan: true }); openQuick(); return; }
+  if (d.share !== undefined) { sharePrayers(d.share); return; }
+  if (d.fs) { ui.fs = Number(d.fs); saveUI(); loadUI(); render(); return; }
+  if (d.close) { if (ev.target === el) closeSheet(); return; }
+  if (d.tab) { endPicking(); tab = d.tab; render(); window.scrollTo(0, 0); return; }
+  if (d.open) { closeOver(); openPerson(d.open); return; }
   if (d.area !== undefined) { areaFilter = d.area; render(); return; }
   if (d.scope) { prayerScope = d.scope; render(); return; }
   if (d.rscope) { recordScope = d.rscope; render(); return; }
   if (d.stab) { sheetTab = d.stab; paintSheet(); return; }
   if (d.ntype) { newLogType = d.ntype; paintSheet(); return; }
   if (d.findname) {
-    const p = data.people.find(x => x.name === d.findname);
-    if (p) openPerson(p.id); else toast("명단에 없는 이름입니다.");
+    const same = data.people.filter(x => x.name === d.findname), here = same.filter(x => x.area === d.team);
+    const list = here.length ? here : same;
+    if (list.length === 1) openPerson(list[0].id);
+    else if (!list.length) toast("명단에 없는 이름입니다.");
+    else openOver(`<h2>어느 분인가요?</h2><div class="stack">${list.map(p => `<button class="btn ghost" data-open="${esc(p.id)}">${esc(displayName(p))}</button>`).join("")}</div>`);
     return;
   }
   if (d.toggle) {
     const [pid, k] = d.toggle.split("|");
     const p = personById(pid), l = p && p.logs.find(x => x.k === k);
-    if (l) { l.done = !l.done; touch(p); commit(); if (sheetPerson) paintSheet(); }
+    if (l && !l.done) { openAnswer(pid, k); return; }
+    if (l) { l.done = false; l.at = nowISO(); touchLogs(p); commit(); if (sheetPerson) paintSheet(); }
     return;
   }
   if (d.dellog) {
     const [pid, k] = d.dellog.split("|");
     const p = personById(pid);
-    if (p) { p.logs = p.logs.filter(x => x.k !== k); touch(p); commit("기록을 지웠습니다."); if (sheetPerson) paintSheet(); }
+    if (p) {
+      const gone = p.logs.find(x => x.k === k);
+      if (!gone || !confirm("이 기록을 지울까요?")) return;
+      closeOver();
+      p.logs = p.logs.filter(x => x.k !== k);
+      p.logGone[k] = nowISO();
+      touchLogs(p); commit(); if (sheetPerson) paintSheet();
+      toast(gone.type + " 기록을 지웠습니다", () => {
+        const back = personById(pid);
+        if (!back || back.logs.some(x => x.k === k)) return;
+        back.logs.push(Object.assign({}, gone, { at: nowISO() }));
+        touchLogs(back);
+      }); }
     return;
   }
+  if (d.undeacon) { setDeacon(d.undeacon, false); commit(); return; }
   if (d.leave) { leaveFamily(d.leave); commit(); paintSheet(); return; }
   if (d.delarea) {
     if (data.areas.length <= 1) return;
+    const n = data.people.filter(p => p.area === d.delarea).length;
+    if (!confirm(d.delarea + "을 뺄까요?" + (n ? " 여기 속한 " + n + "명은 구역 미지정이 됩니다." : ""))) return;
+    const place = data.areas.indexOf(d.delarea), members = data.people.filter(p => p.area === d.delarea).map(p => p.id);
     data.areas = data.areas.filter(a => a !== d.delarea);
     data.people.forEach(p => { if (p.area === d.delarea) { p.area = ""; touch(p); } });
     data.settingsUpdatedAt = nowISO();
-    commit("구역을 뺐습니다.");
+    commit();
+    toast(d.delarea + "을 뺐습니다", () => {
+      if (data.areas.includes(d.delarea)) return;
+      data.areas.splice(place, 0, d.delarea);
+      data.people.forEach(p => { if (members.includes(p.id) && !p.area) { p.area = d.delarea; touch(p); } });
+      data.settingsUpdatedAt = nowISO();
+    });
     return;
   }
 
@@ -967,12 +2007,127 @@ document.addEventListener("click", (ev) => {
       break;
     }
     case "close-sheet": closeSheet(); break;
+    case "close-over": closeOver(); break;
+    case "undo": {
+      const f = undoAction;
+      undoAction = null;
+      document.getElementById("toastHost").innerHTML = "";
+      if (f) { f(); commit("되돌렸습니다."); if (sheetPerson) paintSheet(); }
+      break;
+    }
+    case "quick": openQuick(); break;
+    case "quick-repick": quick.pid = ""; quick.with = []; quick.fromPlan = false; quick.q = ""; openQuick(); break;
+    case "quick-new": quick.pid = addPerson(quick.q.trim(), "").id; commit(); openQuick(); break;
+    case "save-quick": {
+      const p = personById(quick.pid), text = quick.text.trim();
+      if (!p) { toast("누구의 기록인지 골라 주세요."); break; }
+      if (!text) { toast("내용을 적어 주세요."); break; }
+      addLog(p, quick.type, quick.date || today(), text, quick);
+      if (quick.fromPlan && quick.type === "심방" && p.plan) { p.plan = ""; p.planNote = ""; touch(p); }
+      quick = newQuick();
+      closeOver();
+      commit(p.name + "님의 기록을 저장했습니다.");
+      break;
+    }
+    case "contacts": cards = []; cardPicked = new Set(); cardSearch = ""; openContacts(); break;
+    case "cards-all": {
+      const ids = cardsShown().filter(c => cardStatus(c).kind !== "have").map(c => c.id), all = ids.every(i => cardPicked.has(i));
+      ids.forEach(i => all ? cardPicked.delete(i) : cardPicked.add(i));
+      paintCards(); break;
+    }
+    case "cards-go": {
+      const n = importCards(cards.filter(c => cardPicked.has(c.id)), document.getElementById("cArea").value);
+      cards = []; closeOver();
+      commit(n.added + "명을 더하고 " + n.filled + "명의 빈 칸을 채웠습니다.");
+      break;
+    }
+    case "del-photo": { const p = personById(sheetPerson); if (p) { p.photo = ""; touch(p); commit("사진을 지웠습니다."); paintSheet(); } break; }
+    case "pick-start": picking = true; render(); window.scrollTo(0, 0); break;
+    case "pick-end": endPicking(); render(); break;
+    case "pick-all": flipPicked(visiblePeople().map(p => p.id)); break;
+    case "pick-move":
+      openOver(`<h2>${chosen().length}명을 어느 구역으로 옮길까요?</h2><div class="stack">
+        ${data.areas.map(a => `<button class="btn ghost" data-moveto="${esc(a)}">${esc(a)}</button>`).join("")}
+        <button class="btn ghost" data-moveto="">미지정</button><button class="btn" data-act="close-over">취소</button></div>`);
+      break;
+    case "pick-family": famRoles = {}; openFamilyMake(); break;
+    case "family-go": {
+      const people = wholeFamily(chosen().map(p => p.id));
+      if (people.length < 2) break;
+      const before = makeFamily(people, famRoles);
+      closeOver(); endPicking(); commit();
+      toast(before.size + "명을 가족으로 묶었습니다", () => before.forEach((was, id) => {
+        const p = personById(id);
+        if (p) { [p.family, p.role] = was; touch(p); }
+      }));
+      break;
+    }
+    case "clear-samples": {
+      const n = data.people.filter(isSample).length;
+      if (!n || !confirm("예시 " + n + "명과 그 기록, 예시로 채운 임원 이름을 모두 지울까요? 예시인 분에게 직접 적은 기록도 함께 지워집니다. 지운 뒤 10초 안에는 되돌릴 수 있습니다.")) break;
+      const back = clearSamples();
+      commit();
+      toast("예시 " + n + "명을 지웠습니다", back);
+      break;
+    }
+    case "report": openReport(); break;
+    case "print": window.print(); break;
+    case "save-answer": {
+      const p = editing && personById(editing.pid), l = p && p.logs.find(x => x.k === editing.k);
+      if (!l) { closeOver(); break; }
+      l.done = true; l.at = nowISO();
+      l.answeredAt = document.getElementById("aDate").value || today();
+      l.answer = document.getElementById("aText").value.trim();
+      touchLogs(p);
+      if (document.getElementById("aStory").checked && l.answer) addLog(p, "간증", l.answeredAt, l.answer);
+      closeOver();
+      commit("응답됨으로 표시했습니다.");
+      if (sheetPerson) paintSheet();
+      break;
+    }
+    case "save-plan": case "clear-plan": {
+      const p = editing && personById(editing.pid);
+      if (!p) { closeOver(); break; }
+      const keep = d.act === "save-plan";
+      if (keep && !document.getElementById("pDate").value) { toast("날짜를 골라 주세요."); break; }
+      p.plan = keep ? document.getElementById("pDate").value : "";
+      p.planNote = keep ? document.getElementById("pNote").value.trim() : "";
+      touch(p);
+      closeOver();
+      commit(keep ? "심방 예정을 저장했습니다." : "심방 예정을 지웠습니다.");
+      if (sheetPerson) paintSheet();
+      break;
+    }
+    case "save-edit": {
+      const p = editing && personById(editing.pid), l = p && p.logs.find(x => x.k === editing.k);
+      const text = document.getElementById("eText").value.trim();
+      if (!l) { closeOver(); toast("이미 지워진 기록입니다."); break; }
+      if (!text) { toast("내용을 적어 주세요."); break; }
+      l.type = editing.type; l.date = document.getElementById("eDate").value || l.date; l.text = text; l.at = nowISO();
+      if (l.done) { l.answeredAt = document.getElementById("eAnsAt").value; l.answer = document.getElementById("eAns").value.trim(); }
+      const hot = document.getElementById("eUrgent");
+      if (hot) l.urgent = hot.checked;
+      if (l.type !== "기도부탁") { l.done = false; l.urgent = false; }
+      companions(p, l).forEach(x => x.logs.forEach(m => {
+        if (m.together === l.together) { m.type = l.type; m.date = l.date; m.text = l.text; m.at = nowISO(); touchLogs(x); }
+      }));
+      touchLogs(p);
+      closeOver();
+      commit("고쳤습니다.");
+      if (sheetPerson) paintSheet();
+      break;
+    }
+    case "lock-on": setCode(); break;
+    case "lock-off": if (confirm("잠금을 끌까요?")) { ui.lock = null; saveUI(); render(); } break;
+    case "face-setup": faceSetup(); break;
+    case "face": faceOpen(); break;
+    case "forgot": forgotCode(); break;
     case "import": openImport(); break;
-    case "preview": paintPreview(); break;
+    case "preview": noteChoices = {}; paintPreview(); break;
     case "apply-note": {
       const v = paintPreview._v;
       if (!v) break;
-      const id = applyVisit(v);
+      const id = applyVisit(v, noteChoices);
       closeSheet();
       commit(v.name + "님의 심방 기록을 넣었습니다.");
       openPerson(id);
@@ -982,8 +2137,8 @@ document.addEventListener("click", (ev) => {
       const p = personById(sheetPerson);
       const text = (document.getElementById("nText").value || "").trim();
       if (!p || !text) break;
-      p.logs.push({ k: uid(), type: newLogType, date: document.getElementById("nDate").value || today(), text, done: false });
-      touch(p);
+      addLog(p, newLogType, document.getElementById("nDate").value || today(), text, drafts[p.id]);
+      delete drafts[p.id];
       commit("기록했습니다.");
       paintSheet();
       break;
@@ -991,10 +2146,17 @@ document.addEventListener("click", (ev) => {
     case "del-person": {
       const p = personById(sheetPerson);
       if (!p) break;
-      if (!confirm(p.name + "님의 정보와 기록을 모두 지울까요? 되돌릴 수 없습니다.")) break;
+      if (!confirm(p.name + "님의 정보와 기록을 모두 지울까요?")) break;
+      const kin = data.people.filter(x => x.family.includes(p.id)).map(x => x.id);
       deletePerson(p.id);
       closeSheet();
-      commit("지웠습니다.");
+      commit();
+      toast(p.name + "님을 지웠습니다", () => {
+        if (personById(p.id)) return;
+        p.logs.forEach(l => { l.at = nowISO(); });
+        data.people.push(p); touch(p);
+        data.people.forEach(x => { if (kin.includes(x.id) && !x.family.includes(p.id)) { x.family.push(p.id); touch(x); } });
+      });
       break;
     }
     case "save-conf": {
@@ -1028,8 +2190,21 @@ document.addEventListener("click", (ev) => {
       try {
         const parsed = JSON.parse(raw);
         const incoming = Array.isArray(parsed) ? { people: parsed } : parsed;
-        const merged = mergeData(data, normalize(incoming));
-        data = merged;
+        if (!Array.isArray(incoming.people)) throw new Error("no people");
+        const now = nowISO(), full = normalize(incoming);
+        full.people.forEach(p => {
+          const have = personById(p.id), keys = new Set(p.logs.map(l => l.k));
+          p.logs.forEach(l => { l.at = now; });
+          if (have) {
+            p.logs = p.logs.concat(have.logs.filter(l => !keys.has(l.k)));
+            p.logGone = Object.assign({}, p.logGone, have.logGone);
+          }
+          touch(p);
+          data.people = data.people.filter(x => x.id !== p.id).concat(p);
+        });
+        if (full.officers.some(o => o.name)) data.officers = full.officers;
+        if (incoming.areas && incoming.areas.length) data.areas = full.areas;
+        data.settingsUpdatedAt = now;
         commit("가져왔습니다.");
       } catch (e) { toast("백업 내용을 읽을 수 없습니다."); }
       break;
@@ -1042,10 +2217,21 @@ document.getElementById("syncBtn").addEventListener("click", () => {
   sync(false);
 });
 
+document.addEventListener("submit", ev => { if (ev.target.id === "lockForm") { ev.preventDefault(); tryCode(); } });
+
 document.addEventListener("input", (ev) => {
   const el = ev.target;
-  if (el.id === "q") { search = el.value; const at = el.selectionStart; render();
-    const again = document.getElementById("q"); if (again) { again.focus(); again.setSelectionRange(at, at); } return; }
+  if (el.id === "q") { search = el.value; document.getElementById("results").innerHTML = peopleListHTML(); return; }
+  if (el.id === "pq") { prayerSearch = el.value; document.getElementById("results").innerHTML = prayerListHTML(); return; }
+  if (el.id === "rq") { recordSearch = el.value; document.getElementById("results").innerHTML = recordListHTML(); return; }
+  if (el.id === "cq") { cardSearch = el.value.trim(); document.getElementById("cardList").innerHTML = cardListHTML(); return; }
+  if (el.id === "qName") { quick.q = el.value; document.getElementById("qPick").innerHTML = quickPickHTML(); return; }
+  if (el.id === "qText") { quick.text = el.value; return; }
+  if (el.id === "qDate") { quick.date = el.value; return; }
+  if ((el.id === "nText" || el.id === "nDate") && sheetPerson) {
+    drafts[sheetPerson] = Object.assign({}, drafts[sheetPerson], { text: document.getElementById("nText").value, date: document.getElementById("nDate").value });
+    return;
+  }
   if (el.dataset.field && sheetPerson) {
     const p = personById(sheetPerson);
     if (p) { p[el.dataset.field] = el.value; touch(p); saveLocal(); queueSync(); }
@@ -1061,7 +2247,27 @@ document.addEventListener("input", (ev) => {
 
 document.addEventListener("change", (ev) => {
   const el = ev.target;
+  if (el.id === "photoFile") { if (el.files[0] && sheetPerson) setPhoto(sheetPerson, el.files[0]); return; }
+  if (el.id === "vcf") {
+    if (el.files[0]) el.files[0].text().then(t => { cards = readVCards(t); if (cards.length) openContacts(); else toast("이름이 있는 연락처를 찾지 못했습니다."); });
+    return;
+  }
+  if (el.dataset.card) { if (el.checked) cardPicked.add(el.dataset.card); else cardPicked.delete(el.dataset.card); paintCards(); return; }
+  if (el.id === "qUrgent") { quick.urgent = el.checked; return; }
+  if (el.id === "nUrgent") { drafts[sheetPerson] = Object.assign({ date: document.getElementById("nDate").value, text: document.getElementById("nText").value }, drafts[sheetPerson], { urgent: el.checked }); return; }
+  if (el.dataset.who) { noteChoices[el.dataset.who] = el.value; paintPreview(); return; }
+  if (el.id === "rMonth" || el.id === "rArea" || el.id === "rDetail") {
+    rep = { month: document.getElementById("rMonth").value, area: document.getElementById("rArea").value, detail: document.getElementById("rDetail").checked };
+    document.getElementById("report").innerHTML = reportHTML();
+    return;
+  }
   if (el.id === "kin" && el.value && sheetPerson) { joinFamily(sheetPerson, el.value); commit(); paintSheet(); return; }
+  if (el.dataset.role) {
+    const p = personById(el.dataset.role);
+    if (p) { p.role = el.value; touch(p); commit(); paintSheet(); }
+    return;
+  }
+  if (el.dataset.adddeacon && el.value) { setDeacon(el.value, true); commit(); return; }
   if (el.dataset.areaname !== undefined) {
     const i = Number(el.dataset.areaname);
     const old = data.areas[i], next = el.value.trim();
@@ -1076,10 +2282,17 @@ document.addEventListener("change", (ev) => {
 
 /* ───────── 시작 ───────── */
 loadLocal();
+loadUI();
 render();
+if (ui.lock && window.isSecureContext) setLocked(true);
 if (configured() && signedIn()) sync(true);
+if ("serviceWorker" in navigator && window.isSecureContext) navigator.serviceWorker.register("sw.js").catch(() => {});
 window.addEventListener("online", () => { if (configured() && signedIn()) sync(true); });
 document.addEventListener("visibilitychange", () => {
+  if (ui.lock && window.isSecureContext) {
+    if (document.hidden) { if (!locked) hiddenAt = Date.now(); }
+    else if (!locked && hiddenAt && Date.now() - hiddenAt > 60000) setLocked(true);
+  }
   if (!document.hidden && configured() && signedIn()) sync(true);
 });
 </script>
