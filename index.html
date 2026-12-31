@@ -354,6 +354,48 @@ select.mini{width:auto;max-width:100%;margin-top:4px;padding:5px 30px 5px 11px;b
 .tile .tiny{display:block;font-weight:500;letter-spacing:0}
 .tile:active{opacity:.6}
 .btn.plain.sm{min-height:36px;padding:7px 6px}
+
+/* 손글씨 노트 */
+.leaves{display:flex;gap:9px;overflow-x:auto;scrollbar-width:none}
+.leaves::-webkit-scrollbar{display:none}
+.leaves .paper{flex:0 0 88%}
+.leaves .paper:only-child{flex-basis:100%}
+.paper{position:relative;display:block;overflow:hidden;border-radius:16px;background:var(--fill)}
+.paper img{display:block;width:100%;height:auto}
+.no{position:absolute;transform:translate(-100%,-50%);min-width:20px;height:20px;padding:0 4px;border-radius:999px;background:#2458e6;color:#fff;
+  font-size:11.5px;line-height:20px;font-weight:800;text-align:center;font-variant-numeric:tabular-nums;box-shadow:0 0 0 1.5px #fff}
+.big{overflow:auto;max-height:62vh;border-radius:16px;background:var(--fill);overscroll-behavior:contain}
+.big .paper{border-radius:0;max-width:none}
+.big .no{min-width:34px;height:34px;font-size:16px;line-height:34px;box-shadow:0 0 0 2px #fff}
+.steps{list-style:none;counter-reset:s;display:grid;gap:15px;margin:4px 0 0;padding:0}
+.steps li{counter-increment:s;position:relative;padding-left:36px}
+.steps li::before{content:counter(s);position:absolute;left:0;top:12px;width:25px;height:25px;border-radius:50%;background:var(--tint);color:var(--accent);
+  font-size:13.5px;line-height:25px;font-weight:800;text-align:center}
+.steps .tiny{margin:6px 2px 0;line-height:1.5}
+.links{display:flex;flex-wrap:wrap;gap:2px 12px}
+.links .btn.plain.sm{padding-left:0;padding-right:0}
+.slip{border-top:1px solid var(--line);padding-top:13px;display:grid;gap:11px;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr))}
+.slip>*{min-width:0}
+.way{display:grid;gap:10px;border-top:1px solid var(--line);padding-top:15px}
+.way>b{font-size:calc(17px*var(--fs));letter-spacing:-.02em}
+.way>.tiny{margin:-7px 0 0;line-height:1.5}
+/* 한 분씩 넣는 화면. 자판이 올라와도 손글씨와 글 칸이 함께 보이도록 보이는 높이에 맞춘다 (fitTalk) */
+.talk{align-items:flex-start;background:var(--card)}
+.talk .inner{display:grid;grid-template-rows:auto minmax(76px,max-content) auto auto;align-content:start;gap:9px;height:var(--seen,100%);max-height:none;overflow:hidden;border-radius:0;
+  padding:calc(env(safe-area-inset-top,0px) + 4px) 16px calc(env(safe-area-inset-bottom,0px) + 10px)}
+.talk.typing .inner{padding-bottom:8px}
+.talk .top{display:grid;grid-template-columns:1fr auto 1fr;align-items:center}
+.talk .top .btn{justify-self:start}
+.tpic{overflow:auto;border-radius:16px;overscroll-behavior:contain}
+.tpic img{display:block;height:auto;max-width:100%}
+.talk textarea{min-height:0;height:calc(3*1.55em + 24px);resize:none}
+#tNear .pill{background:var(--tint);color:var(--accent)}
+.talk select.on{background-color:var(--tint);color:var(--accent);font-weight:700}
+.talk .foot{display:grid;grid-template-columns:1fr 2fr;gap:9px}
+.cut{display:block;align-self:start;overflow:hidden;border-radius:13px;text-align:left;line-height:0}
+.cut img{height:auto;max-width:100%}
+.num{display:inline-block;min-width:22px;height:22px;margin-right:7px;padding:0 5px;border-radius:999px;background:var(--sel);color:var(--on);
+  font-size:12.5px;line-height:22px;font-weight:800;font-style:normal;text-align:center;vertical-align:.12em}
 .over{z-index:55}
 .over .search{margin:0}
 .over .search input{background-color:var(--field);box-shadow:none}
@@ -816,9 +858,10 @@ function parseVisitNote(raw) {
   return out;
 }
 /* 여러 사람이 적힌 모임 간증 노트. 모임 노트가 아니면 null. 맥 앱의 MeetingNoteReader 와 같은 규칙이다 */
-function parseMeetingNote(raw) {
-  const lines = (raw || "").normalize("NFC").split(/\r\n|\r|\n/)
-    .map(s => s.replace(/\*\*|\u2060/g, "").replace(/^\s*#+\s/, "").trim()).filter(Boolean);
+function parseMeetingNote(raw, many) {   // many: 사진에서 찾은 사람 수
+  const all = (raw || "").normalize("NFC").replace(/\r\n?/g, "\n").replace(/\*\*|\u2060/g, ""), cut = splitNumbers(all) || (many ? splitNumbers(all, many) : "");
+  const lines = (cut || all).split("\n").map(s => s.replace(/^\s*#+\s/, "").trim()).filter(Boolean);
+  if (cut) return parseNumbered(lines);
   if (!lines.length || /[가-힣][A-Za-z]?\s+심방(\s|\(|$)/.test(lines[0])) return null;
   const out = { date: "", dated: false, area: "", entries: [], skipped: [] };
   let closed = false;   // 기도 제목, 말씀 정리처럼 간증이 아닌 단락 안인지
@@ -848,6 +891,59 @@ function parseMeetingNote(raw) {
   out.area = m ? m[1] + "구역" : "";
   return out;
 }
+/* 손글씨를 옮긴 글은 [1], [2] 로 사람을 가른다. 차례에 맞는 번호만 줄을 바꿔 \u0001 로 표시하고, 없으면 빈 글자를 돌려준다 */
+function splitNumbers(text, many) {
+  let last = 0;
+  const t = text.replace(/\\([\[\]])/g, "$1").replace(/\n[ \t]*(?=\n)/g, "\n\u0002");   // \u0002: 빈 줄이 있던 자리
+  if (many) {   // 사진이 있을 때는 줄 맨 앞의 "1." "1)" "1번" "①" 도 받되, 1부터 빠짐없이 이어질 때만
+    const out = t.replace(/[\u2460-\u2473]/g, c => c.charCodeAt(0) - 0x245F + ". ")
+      .replace(/(^|\n)[ \t>#•·*`-]*\(?(\d{1,2})[ \t]*[.)번](?![ \t]*\d)[ \t]*/g, (whole, br, n) => Number(n) === last + 1 ? "\n\u0001" + (last = Number(n)) + " " : whole);
+    return last > 1 || last === many ? out : "";
+  }
+  const out = t.replace(/`?[\[［【]\s*(\d{1,2})\s*[\]］】]`?/g, (whole, n, at, t) => {
+    const leads = !t.slice(t.lastIndexOf("\n", at - 1) + 1, at).replace(/[\s>#•·*\u0002-]/g, "");   // 줄 맨 앞에 있는지
+    if (Number(n) <= last || !(leads || (last && Number(n) === last + 1))) return whole;
+    last = Number(n);
+    return "\n\u0001" + last + " ";
+  });
+  return last ? out : "";
+}
+const AFTERWORD = /^[*_(※]*(참고로|참고:|이상입니다|더 필요하|필요하시면|위 내용|\[\s*[??]\s*\]\s*(표시|는|로))|(말씀해|알려|확인해) ?주세요|읽기 어려|글씨가 (흐|작|겹)|(옮겼|적었)습니다|드릴(까요|게요)/;
+/* 번호가 붙은 줄만 새 사람이다. 그래서 내용 속의 "이름 → 글" 을 다른 사람으로 잘못 나누지 않는다 */
+function parseNumbered(lines) {
+  const out = { numbered: true, date: "", dated: false, area: "", entries: [], skipped: [] }, head = [];
+  let ended = false, gap = false, tail = null;   // tail: 빈 줄 뒤에 붙은 인사말. 맨 끝에 있을 때만 뺀다
+  lines.forEach(whole => {
+    const line = whole.replace(/\u0002/g, "").trim(), n = line.match(/^\u0001(\d+)\s*(.*)$/), last = out.entries[out.entries.length - 1], rule = /^[*-]{3,}$/.test(line);
+    if (whole.includes("\u0002")) gap = true;
+    if (!line) return;
+    if (n) { out.entries.push(numberedEntry(Number(n[1]), n[2])); ended = gap = false; tail = null; }
+    else if (!rule && /^(`{3}.*|[\s>#•·*-]+)$/.test(line)) return;
+    else if (!last) head.push(line);
+    else if (ended || rule) { if (ended && !rule) out.skipped.push(line); ended = true; }   // 가로줄 뒤는 덧붙인 말이다
+    else {
+      if (gap && !tail && AFTERWORD.test(line)) tail = { text: last.text, line: last.line, more: [] };
+      if (tail) tail.more.push(line);
+      last.text += (last.text ? "\n" : "") + line; last.line += "\n" + line; gap = false;
+    }
+  });
+  if (tail) { Object.assign(out.entries[out.entries.length - 1], { text: tail.text, line: tail.line }); out.skipped.unshift(...tail.more); }
+  out.entries.forEach((e, i) => { e.id = i; e.read = e.text; });
+  const top = head.join("\n"), found = findDate(top), m = top.match(/(?:^|[^0-9])([0-9]{3})\s*(?:조|구역)/);
+  out.dated = !!found;
+  out.date = found || today();
+  out.area = m ? m[1] + "구역" : "";
+  out.skipped.unshift(...head.filter(line => !findDate(line) && !findArea(line)));
+  return out;
+}
+/* "이정석b _ 윤소연s → 내용" 에서 이름을 떼어 낸다. 이름 옆에 적힌 말은 내용으로 남긴다 */
+function numberedEntry(n, rest) {
+  const doubt = "((?:\\s*(?:\\[\\s*[??]\\s*\\]|[\\((]\\s*[??]\\s*[\\))]|[??]))*)", title = "\\s*(?:형제|자매|집사|장로)?님?";
+  const who = rest.match(new RegExp("^([가-힣○◯□]{2,5}?)" + doubt + "\\s*[\\((]?([bsdeBSDE]{1,2})(?![A-Za-z])[\\))]?" + doubt + title + "(.*)$"))
+    || rest.match(new RegExp("^([가-힣○◯□]{2,4})" + doubt + "()" + title + doubt + "(?=$|[\\s_:·,.|→⇒➔➜=–—-])(.*)$"));
+  const text = (who ? who[5] : rest).replace(/^[\s_:·,.|–—-]*(?:→|⇒|➔|➜|->|=>)?\s*/, "");
+  return { id: 0, n, name: who ? who[1] : "", sign: who ? who[3].toLowerCase() : "", text, line: rest, marked: true, unsure: !who || !!(who[2] || who[4]) || /[○◯□]/.test(who[1]) };
+}
 /* "이정석b → '성실'에 대해" 를 이름과 내용으로 가른다 */
 function meetingEntry(line) {
   const cut = line.match(/^(.{2,24}?)\s*(?:→|⇒|➔|➜|->|=>)\s*(.*)$/);
@@ -861,19 +957,44 @@ function meetingEntry(line) {
 function meetingChoice(e, m, choices) {
   if (e.id in choices) return choices[e.id];
   const r = matchName(e.name, m.area);
+  if (m.numbered) {   // 손글씨는 잘못 읽힐 수 있어, 명단과 꼭 맞을 때만 저절로 고른다
+    const fit = r.kind === "found" ? [personById(r.id)] : r.kind === "ask" ? r.people : [], own = fit.filter(p => !signClash(e, p));
+    return own.length === 1 && (r.kind === "found" || !m.area || own[0].area === m.area) ? own[0].id : "";
+  }
   return r.kind === "found" ? r.id : r.kind === "ask" || e.unsure ? "" : "new";
+}
+/* 노트에는 s 인데 명단에는 형제이면 다른 분일 수 있다 */
+const signClash = (e, p) => (e.sign === "s" && p.sex === SEXES[0]) || (e.sign === "b" && p.sex === SEXES[1]);
+/* 두 이름이 얼마나 다른지. 한 글자가 통째로 다르면 1, 자음이나 모음 하나가 다르면 3분의 1 */
+function nameGap(a, b) {
+  const parts = c => { const v = c.charCodeAt(0) - 0xAC00; return v < 0 || v > 11171 ? null : [Math.floor(v / 588), Math.floor(v % 588 / 28), v % 28]; };
+  const gap = (x, y) => {
+    if (x === y) return 0;
+    const p = parts(x), q = parts(y);
+    return /[○◯□]/.test(x) ? .3 : p && q ? p.filter((v, i) => v !== q[i]).length / 3 : 1;
+  };
+  let row = Array.from({ length: b.length + 1 }, (_, j) => j);
+  [...a].forEach((x, i) => { const up = row; row = [i + 1]; [...b].forEach((y, j) => row.push(Math.min(up[j] + gap(x, y), up[j + 1] + 1, row[j] + 1))); });
+  return row[b.length];
+}
+/* 읽힌 이름과 비슷한 분들. 넣는 구역 분을 먼저 본다 */
+function nearNames(e, m) {
+  if (!e.name) return [];
+  return data.people.map(p => [nameGap(e.name, p.name) - (m.area && p.area === m.area ? .4 : 0), p])
+    .filter(x => x[0] < .7).sort((a, b) => a[0] - b[0]).slice(0, 4).map(x => x[1]);
 }
 /* 넣기 전에 무엇이 들어갈지 셈한다 */
 function meetingPlan(m, choices) {
   const out = { items: [], waiting: 0, newNames: [] };
   let last = null;
   m.entries.forEach(e => {
+    if (m.numbered && !e.text.trim()) return;   // 글이 없는 번호는 넣지 않는다
     const pick = meetingChoice(e, m, choices);
     if (!pick) { out.waiting++; last = null; }
     else if (pick === "skip") last = null;
-    else if (pick === "join") { if (last) last.text += "\n" + e.line; }
+    else if (pick === "join") { if (last) last.text += "\n" + (m.numbered ? e.line.slice(0, e.line.length - e.read.length) + e.text.trim() : e.line); }
     else {
-      last = { who: pick === "new" ? "" : pick, name: e.name, text: e.text };
+      last = { who: pick === "new" ? "" : pick, name: e.name || "이름 없음", sign: e.sign, text: m.numbered ? e.text.trim() : e.text };
       out.items.push(last);
       if (pick === "new" && !out.newNames.includes(e.name)) out.newNames.push(e.name);
     }
@@ -889,6 +1010,7 @@ function applyMeeting(m, choices) {
     if (!p) {
       if (it.who) return;
       p = addPerson(it.name, m.area);
+      if (it.sign === "b" || it.sign === "s") p.sex = SEXES[it.sign === "b" ? 0 : 1];
       made[it.name] = p.id;
     }
     // 같은 노트를 두 번 넣어도 한 번만 남는다
@@ -1202,6 +1324,9 @@ const ICONS = {
   pen: "M4 20l1-4.500L16 4.500 19.500 8l-11 11zM13.500 7l3.500 3.500",
   checks: "M4 6.500l2 2L9 5M4 16l2 2 3-3.500M13 7h7M13 17h7",
   plus: "M10 4.500a3.500 3.500 0 100 7 3.500 3.500 0 000-7zM3.500 19.500a6.500 6.500 0 0113 0M19 7v6M16 10h6",
+  photo: "M4 5.500h16v13H4zM4.500 16l4.500-4.500 3.500 3.500 2.500-2.500 4.500 4.500M15.500 8a1.300 1.300 0 100 2.600 1.300 1.300 0 000-2.600",
+  mic: "M12 3.500a2.700 2.700 0 00-2.700 2.700v5a2.700 2.700 0 005.400 0v-5A2.700 2.700 0 0012 3.500M6.300 11a5.700 5.700 0 0011.400 0M12 16.700v3.800M8.800 20.500h6.400",
+  send: "M20.500 3.500L3.500 10.200l7 3.300 3.300 7zM10.500 13.500l4-4",
   down: "M12 4v10.500M7.500 10.500L12 15l4.500-4.500M5 19.500h14",
   up: "M12 15V4.500M7.500 8.500L12 4l4.500 4.500M5 19.500h14",
   paste: "M8.500 5H5.500v15.500h13V5h-3M8.500 3.500h7V7h-7zM12 11v6M9.500 14.500L12 17l2.500-2.500",
@@ -1772,13 +1897,14 @@ function openPerson(id) {
   sheetPerson = id; sheetTab = "기록"; logFilter = "전체"; paintSheet();
 }
 function closeSheet() {
+  putAway();
   sheetPerson = null; trail = []; document.getElementById("sheetHost").innerHTML = ""; render(); holdPage();
 }
 /* 한 걸음 뒤로: 위에 뜬 창 → 앞에 보던 분 → 목록 */
 function goBack() {
   if (document.getElementById("overHost").innerHTML) {
     // 빠른 기록에 쓰던 글은 남으므로 묻지 않는다
-    const typed = [...document.querySelectorAll("#overHost textarea")].some(t => !["qText", "qPrayer"].includes(t.id) && t.value !== t.defaultValue);
+    const typed = [...document.querySelectorAll("#overHost textarea")].some(t => !["qText", "qPrayer", "tText"].includes(t.id) && t.value !== t.defaultValue);
     if (!typed || confirm("쓰던 글을 저장하지 않고 닫을까요?")) closeOver();
     return;
   }
@@ -1925,17 +2051,339 @@ function paintSheet() {
   if (y) sheetInner().scrollTop = y;
 }
 
+/* ───────── 손글씨 사진 ─────────
+   이름에 두른 빨간 동그라미를 찾아 번호를 붙이고, 사람마다 글씨 조각을 잘라 둔다. 사진은 이 기기 안에서만 다루고, 보내기를 눌러야 나간다 */
+let hand = null;   // { pages: [{ bytes, url, w, h, marks: [{x0,y0,x1,y1,col}] }], cuts: [{ url, w, h }], asks: [File], direct, typing }
+const middle = list => list.slice().sort((a, b) => a - b)[list.length >> 1];
+function canvasOf(w, h) {
+  const c = document.createElement("canvas");
+  c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h));
+  const g = c.getContext("2d", { willReadFrequently: true });
+  g.imageSmoothingQuality = "high";
+  g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height);
+  return [c, g];
+}
+const picture = async url => { const img = new Image(); img.src = url; await img.decode(); return img; };
+const jpegOf = c => new Promise((ok, no) => c.toBlob(b => b ? ok(b) : no(new Error("그림을 만들지 못했습니다.")), "image/jpeg", .9));
+async function readPage(file) {
+  const from = URL.createObjectURL(file);
+  try {
+    const img = await picture(from), k = Math.min(1, 2400 / Math.max(img.naturalWidth, img.naturalHeight)), [c, g] = canvasOf(img.naturalWidth * k, img.naturalHeight * k);
+    g.drawImage(img, 0, 0, c.width, c.height);
+    const blob = await jpegOf(c), page = { bytes: await blob.arrayBuffer(), url: URL.createObjectURL(blob), w: c.width, h: c.height, marks: findMarks(c) };
+    c.width = c.height = 0;   // 큰 그림판은 바로 비워야 아이폰의 메모리가 남는다
+    return page;
+  } finally { URL.revokeObjectURL(from); }
+}
+/* 닫힌 빨간 동그라미만 고른다. 밑줄, 체크, 빨간 글자는 사방을 두르지 않으므로 빠진다 */
+function findMarks(page) {
+  const W = 1000, k = page.width / W, H = Math.round(page.height / k), [, g] = canvasOf(W, H);
+  g.drawImage(page, 0, 0, W, H);
+  const px = g.getImageData(0, 0, W, H).data, S = 4, cw = Math.ceil(W / S), ch = Math.ceil(H / S), red = new Uint8Array(cw * ch), found = [];
+  for (let y = 0, i = 0; y < H; y++) for (let x = 0; x < W; x++, i += 4)
+    if (px[i] > 120 && px[i] - px[i + 1] > 60 && px[i] - px[i + 2] > 45) red[(y / S | 0) * cw + (x / S | 0)] = 1;
+  for (let s = 0; s < red.length; s++) if (red[s] === 1) {
+    const cells = [s], own = new Set(cells);
+    let x0 = cw, x1 = 0, y0 = ch, y1 = 0;
+    red[s] = 2;
+    for (let n = 0; n < cells.length; n++) {   // 두 칸까지 끊긴 곳은 이어진 것으로 본다
+      const cx = cells[n] % cw, cy = cells[n] / cw | 0;
+      x0 = Math.min(x0, cx); x1 = Math.max(x1, cx); y0 = Math.min(y0, cy); y1 = Math.max(y1, cy);
+      for (let y = Math.max(0, cy - 2); y <= Math.min(ch - 1, cy + 2); y++) for (let x = Math.max(0, cx - 2); x <= Math.min(cw - 1, cx + 2); x++)
+        if (red[y * cw + x] === 1) { red[y * cw + x] = 2; cells.push(y * cw + x); own.add(y * cw + x); }
+    }
+    const w = x1 - x0 + 1, h = y1 - y0 + 1, inside = cells.filter(c => ((c % cw - (x0 + x1) / 2) / w) ** 2 + (((c / cw | 0) - (y0 + y1) / 2) / h) ** 2 < .08).length;
+    if (w * S < 32 || w * S > W * .45 || h * S < 16 || h * S > W * .16 || inside > cells.length * .15) continue;   // 속까지 빨가면 글자나 칠한 것이다
+    let sides = 0;
+    for (let a = 0; a < 16; a++) for (let t = .45; t <= 1.45; t += .04) {   // 가운데에서 열여섯 쪽으로 나가며 선을 만나는지 본다
+      const x = Math.round((x0 + x1) / 2 + Math.cos(a * Math.PI / 8) * w / 2 * t), y = Math.round((y0 + y1) / 2 + Math.sin(a * Math.PI / 8) * h / 2 * t);
+      if (own.has(y * cw + x)) { sides++; break; }
+    }
+    if (sides >= 12) found.push({ x0: x0 * S * k, y0: y0 * S * k, x1: (x1 + 1) * S * k, y1: (y1 + 1) * S * k });
+  }
+  const tall = middle(found.map(m => m.y1 - m.y0));
+  return inOrder(found.filter(m => m.y1 - m.y0 > tall * .5 && m.y1 - m.y0 < tall * 2.1), page.width);
+}
+/* 왼쪽 단부터, 단 안에서는 위부터. col 은 몇째 단인지 */
+function inOrder(marks, width) {
+  let col = -1, last = -Infinity;
+  marks.slice().sort((a, b) => a.x0 - b.x0).forEach(m => { if (m.x0 - last > width * .12) col++; last = m.x0; m.col = col; });
+  return marks.sort((a, b) => a.col - b.col || a.y0 - b.y0);
+}
+/* 한 분의 글이 적힌 자리들. 단이 바뀌어 이어진 글은 다음 단 맨 위에서 함께 가져온다 */
+function areasOf(p, i) {
+  const m = p.marks[i], next = p.marks[i + 1], left = c => Math.min(...p.marks.filter(x => x.col === c).map(x => x.x0)), last = p.marks[p.marks.length - 1].col;
+  const pad = middle(p.marks.map(x => x.y1 - x.y0)) * .18, box = (c, y0, y1) => ({ x0: Math.max(0, left(c) - pad), y0: Math.max(0, y0), x1: c < last ? left(c + 1) - pad : p.w, y1 });
+  if (next && next.col === m.col) return [box(m.col, m.y0 - pad, Math.max(m.y1, next.y0 - pad))];
+  const own = [box(m.col, m.y0 - pad, p.h)], top = p.marks[0].y0 - pad;
+  return next && next.y0 - pad - top > (m.y1 - m.y0) * .8 ? own.concat(box(next.col, top, next.y0 - pad)) : own;
+}
+const lumAt = (px, i) => px[i] * .3 + px[i + 1] * .59 + px[i + 2] * .11;
+/* 글씨가 있는 데까지만 남긴다. 노트의 가로줄은 글씨로 치지 않는다. 동그라미가 없는 자리에 글씨도 없으면 null */
+function trimmed(px, p, box, m) {
+  const x0 = Math.floor(box.x0), x1 = Math.ceil(box.x1), y0 = Math.floor(box.y0), y1 = Math.ceil(box.y1), wide = x1 - x0, cols = new Uint16Array(wide), pad = middle(p.marks.map(x => x.y1 - x.y0)) * .32;
+  let top = m ? y0 : -1, end = m ? m.y1 : -1, right = m ? m.x1 - x0 : 40;
+  for (let y = y0; y < y1; y++) {
+    const hit = [];
+    for (let x = x0; x < x1; x++) if (Math.abs(lumAt(px, (y * p.w + x) * 4) - p.paper) > 58) hit.push(x - x0);
+    if (hit.length < 3 || hit.length > wide * .7) continue;
+    if (top < 0) top = y;
+    end = Math.max(end, y);
+    hit.forEach(x => cols[x]++);
+  }
+  if (end - top < 8) return null;
+  for (let x = wide - 1; x > right; x--) if (cols[x] > 1) right = x;
+  return { x: x0, y: Math.max(y0, m ? top : top - pad), w: Math.min(wide, right + pad), h: Math.min(y1, end + pad) - Math.max(y0, m ? top : top - pad) };
+}
+async function cutOut(c, px, p, i) {
+  const parts = areasOf(p, i).map((b, n) => trimmed(px, p, b, n ? null : p.marks[i])).filter(Boolean), gap = 8;
+  const [k, g] = canvasOf(Math.max(...parts.map(b => b.w)), parts.reduce((sum, b) => sum + b.h + gap, -gap));
+  g.fillStyle = p.tone; g.fillRect(0, 0, k.width, k.height);
+  let y = 0;
+  parts.forEach(b => { g.drawImage(c, b.x, b.y, b.w, b.h, 0, y, b.w, b.h); y += b.h + gap; });
+  return { w: k.width, h: k.height, tone: p.tone, tall: middle(p.marks.map(m => m.y1 - m.y0)), url: URL.createObjectURL(await jpegOf(k)) };
+}
+/* 첫 이름 위에 적힌 날짜와 조 */
+async function headOut(c, px, p) {
+  const tall = middle(p.marks.map(m => m.y1 - m.y0)), b = p.marks.length && trimmed(px, p, { x0: 0, y0: 0, x1: p.w, y1: Math.min(...p.marks.map(m => m.y0)) - tall * .2 });
+  if (!b) return null;
+  const [k, g] = canvasOf(b.w, b.h);
+  g.drawImage(c, b.x, b.y, b.w, b.h, 0, 0, b.w, b.h);
+  return { w: k.width, h: k.height, tone: p.tone, tall, url: URL.createObjectURL(await jpegOf(k)) };
+}
+const firstNo = at => hand.pages.slice(0, at).reduce((n, p) => n + p.marks.length, 1);
+/* 클로드에게 보낼 그림. 부탁말과 번호를 그림 안에 적어 두어, 이 사진만 보내면 된다 */
+async function askSheet(c, px, p, at) {
+  const k = Math.min(2, Math.max(1, 2300 / Math.max(p.w, p.h * 1.25))), W = Math.max(1000, p.w * k), u = W / 1000, no = firstNo(at), some = p.marks.length > 0;
+  const lines = ["이 손글씨 모임 노트를 글로 옮겨 주세요.",
+    (some ? "파란 번호 하나가 한 분입니다. 번호 순서대로" : "한 분마다 번호를 차례로 매겨") + ", 아래 모양으로만 답해 주세요.",
+    "        2026.1.31. 341조        ← 노트 맨 위의 날짜와 조. 없으면 적지 않습니다",
+    `        [${no}] 이름s → 내용`, `        [${no + 1}] 이름b → 내용`,
+    "· 적힌 그대로 옮기고, 줄이거나 보태지 않습니다. 이름 끝의 b · s · d · e 도 적습니다.",
+    "· 칸이 좁아 넘어간 줄은 이어 쓰고, 새 이야기가 시작될 때만 줄을 바꿉니다.",
+    "· 잘 읽히지 않는 글자 뒤에는 [?] 를 붙입니다. 번호가 없는 글은 바로 앞 번호의 글입니다."];
+  const top = 26 * u + lines.length * 34 * u + 22 * u, [s, g] = canvasOf(W, top + p.h * k), font = size => g.font = `600 ${size}px -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif`;
+  font(23 * u);
+  font(23 * u * Math.min(1, (W - 56 * u) / Math.max(...lines.map(t => g.measureText(t).width))));
+  g.fillStyle = "#131a29"; g.textBaseline = "middle";
+  lines.forEach((t, i) => g.fillText(t, 28 * u, 26 * u + (i + .5) * 34 * u));
+  g.drawImage(c, 0, top, p.w * k, p.h * k);
+  const tall = middle(p.marks.map(m => m.y1 - m.y0)), r = Math.min(20, Math.max(10, tall * .3)), ink = (x, y) => {
+    let n = 0;
+    for (let b = Math.max(0, y - r | 0); b < Math.min(p.h, y + r); b += 2) for (let a = Math.max(0, x - r | 0); a < Math.min(p.w, x + r); a += 2)
+      if (Math.abs(lumAt(px, (b * p.w + a) * 4) - p.paper) > 58) n++;
+    return n;
+  };
+  g.textAlign = "center";
+  p.marks.forEach((m, i) => {   // 글씨를 덜 가리는 자리에 번호를 붙인다
+    const [x, y] = [[m.x0 - r * .8, (m.y0 + m.y1) / 2], [m.x0, m.y0], [m.x0, m.y1]].map(([x, y]) => [Math.max(r + 1, x), Math.max(r + 1, y)])
+      .map(v => [ink(...v), v]).sort((a, b) => a[0] - b[0])[0][1].map((v, n) => v * k + (n ? top : 0));
+    g.beginPath(); g.arc(x, y, r * k, 0, 7); g.fillStyle = "#2458e6"; g.fill(); g.lineWidth = 2 * k; g.strokeStyle = "#fff"; g.stroke();
+    font(r * 1.25 * k); g.fillStyle = "#fff"; g.fillText(no + i, x, y + r * .08 * k);
+  });
+  const blob = await jpegOf(s);
+  s.width = s.height = 0;
+  return new File([blob], "모임 노트 " + (at + 1) + ".jpg", { type: "image/jpeg" });
+}
+/* 번호가 바뀔 때마다 조각과 보낼 그림을 다시 만든다. 그 사이 또 바뀌면 앞의 것은 버린다 */
+function cutPages() {
+  const mine = hand, turn = mine.turn = (mine.turn || 0) + 1, free = cuts => cuts.forEach(x => URL.revokeObjectURL(x.url));
+  return mine.job = (async () => {
+    const cuts = [], asks = [];
+    let head = null;
+    for (const [at, p] of mine.pages.entries()) {
+      const [c, g] = canvasOf(p.w, p.h);
+      g.drawImage(await picture(p.url), 0, 0, p.w, p.h);
+      if (hand !== mine || mine.turn !== turn) return free(cuts);
+      const px = g.getImageData(0, 0, p.w, p.h).data, some = [];
+      for (let i = 0; i < px.length; i += 4 * 97) some.push(i);
+      p.paper = middle(some.map(i => lumAt(px, i)));
+      p.tone = `rgb(${[0, 1, 2].map(n => middle(some.map(i => px[i + n]))).join()})`;
+      for (let i = 0; i < p.marks.length; i++) cuts.push(await cutOut(c, px, p, i));
+      if (!at) head = await headOut(c, px, p);
+      if (hand !== mine || mine.turn !== turn) return free(cuts.concat(head || []));
+      asks.push(await askSheet(c, px, p, at));
+      c.width = c.height = 0;
+    }
+    if (hand !== mine || mine.turn !== turn) return free(cuts.concat(head || []));
+    free(mine.cuts.concat(mine.head || []));
+    mine.cuts = cuts; mine.head = head; mine.asks = asks;
+    keepNote();
+  })();
+}
+async function takePhotos(files, more) {
+  if (!files.length) return;
+  const pages = more && hand ? hand.pages.slice() : [];
+  let bad = 0;
+  document.getElementById("hand").innerHTML = '<p class="muted" style="margin:0">사진을 읽고 있습니다…</p>';
+  for (const f of files) try { pages.push(await readPage(f)); } catch (e) { bad++; }
+  if (!document.getElementById("hand")) { pages.forEach(p => URL.revokeObjectURL(p.url)); return; }   // 읽는 사이에 창을 닫았다
+  if (bad) toast("읽을 수 없는 사진이 있습니다. 그림으로 저장해 다시 골라 주세요.");
+  if (pages.length) {
+    hand = { pages, cuts: hand ? hand.cuts : [], head: hand && hand.head, asks: [], direct: false };
+    try { await cutPages(); } catch (e) { putAway(true); toast("사진을 다루지 못했습니다. 다시 골라 주세요."); }
+  }
+  paintPreview();
+}
+async function sendHand() {
+  try { await hand.job; } catch (e) {}
+  if (!hand) return;
+  const files = hand.asks;
+  if (!files.length) { toast("그림을 만들지 못했습니다. 사진을 다시 골라 주세요."); return; }
+  if (navigator.canShare && navigator.canShare({ files })) {
+    try { await navigator.share({ files }); return; }
+    catch (e) { if (e.name === "AbortError") return; }
+  }
+  const urls = files.map(f => URL.createObjectURL(f));
+  openOver(`<h2>클로드에 올릴 그림</h2><div class="stack">
+    <p class="muted" style="margin:0">그림을 저장해서 클로드 대화창에 올리고 그대로 보내세요. 부탁말은 그림 안에 적혀 있습니다.</p>
+    ${files.map((f, i) => `<a class="btn" download="${esc(f.name)}" href="${urls[i]}">${ico("down")}그림 저장${files.length > 1 ? " " + (i + 1) : ""}</a><div class="paper"><img decoding="sync" src="${urls[i]}" alt="클로드에게 보낼 그림"></div>`).join("")}
+    <button class="btn plain" data-act="close-over">닫기</button></div>`);
+  setTimeout(() => urls.forEach(u => URL.revokeObjectURL(u)), 600000);
+}
+/* 복사해 둔 글. 글 없이 그림만 있으면 그림도 함께 돌려준다 */
+async function readClip() {
+  const c = navigator.clipboard, out = { text: "", shot: null };
+  if (!c.read) return { ...out, text: await c.readText() };
+  for (const it of await c.read()) {
+    const kind = it.types.find(t => t.startsWith("image/"));
+    if (it.types.includes("text/plain")) out.text += await (await it.getType("text/plain")).text();
+    else if (kind && !out.shot) out.shot = await it.getType(kind);
+  }
+  return out;
+}
+async function pasteNote() {
+  const raw = document.getElementById("noteRaw");
+  let text = "", shot = null;
+  try { ({ text, shot } = await readClip()); }
+  catch (e) {
+    if (hand) hand.typing = true;
+    paintHand(); raw.focus();
+    toast("아래 칸을 길게 눌러 붙여넣어 주세요.");
+    return;
+  }
+  if (!text.trim() && shot && !hand) { await takePhotos([shot], ""); return; }
+  if (!text.trim()) { toast(shot ? "글이 아니라 그림이 복사되어 있습니다. 클로드의 답을 복사해 주세요." : "복사해 둔 글이 없습니다."); return; }
+  if (Object.keys(noteTexts).length && !confirm("고친 글이 새로 붙여넣는 글로 바뀝니다. 그렇게 할까요?")) return;
+  if (hand) hand.direct = false;
+  raw.value = text; freshNote(); paintPreview();
+  if (paintPreview._all) raw.closest(".inner").scrollTop = 0;
+}
+const numbersHTML = (p, at, fix) => p.marks.map((m, i) => { const n = firstNo(at) + i; return `<${fix ? `button data-unmark="${at}|${i}" aria-label="${n}번 떼기"` : "span"} class="no" style="left:max(${fix ? 36 : 22}px,${(m.x0 / p.w * 100).toFixed(2)}%);top:${((m.y0 + m.y1) / 2 / p.h * 100).toFixed(2)}%">${n}</${fix ? "button" : "span"}>`; }).join("");
+/* 창 윗부분. 사진이 없을 때, 사진을 고른 뒤, 글까지 받은 뒤가 다르다 */
+function paintHand() {
+  const box = document.getElementById("hand"), at = sel => document.querySelector(sel);
+  if (!box) return;
+  const got = hand && paintPreview._all, n = hand ? hand.pages.reduce((sum, p) => sum + p.marks.length, 0) : 0;
+  const pick = more => `<input type="file" data-photos="${more}" accept="image/*" hidden>`;
+  ["#noteRaw", "#noteHelp", '[data-act="preview"]'].forEach(s => { at(s).hidden = !!hand && !(hand.typing && !got && s !== "#noteHelp"); });
+  at('[data-act="apply-note"]').hidden = !!hand && !got;
+  if (!hand) box.innerHTML = `<div class="duo">
+    <label class="tile"><span>${ico("photo")}</span><span>손글씨 사진<span class="tiny">모임 간증</span></span>${pick("")}</label>
+    <button class="tile" data-act="paste-note"><span>${ico("paste")}</span><span>붙여넣기<span class="tiny">글이나 그림</span></span></button></div>`;
+  else if (got) box.innerHTML = `<div class="stack" style="gap:6px"><div class="leaves">${hand.pages.map((p, i) => `<button class="paper" style="flex:0 0 auto" data-page="${i}" aria-label="노트 사진 크게 보기"><img decoding="sync" src="${p.url}" alt="" style="width:auto;height:74px"></button>`).join("")}</div>
+    <div class="links">${hand.direct ? '<button class="btn plain sm" data-act="hand-direct">한 분씩 이어서</button><button class="btn plain sm" data-act="hand-ways">방법 다시 고르기</button>' : '<button class="btn plain sm" data-act="paste-note">글 다시 붙여넣기</button>'}<button class="btn plain sm" data-act="drop-hand">처음부터</button></div></div>`;
+  else box.innerHTML = `<div class="stack">
+    <div class="leaves">${hand.pages.map((p, i) => `<button class="paper" data-page="${i}" aria-label="노트 사진 크게 보기"><img decoding="sync" src="${p.url}" width="${p.w}" height="${p.h}" alt="">${numbersHTML(p, i)}</button>`).join("")}</div>
+    <div class="row" style="flex-wrap:wrap;gap:0 9px"><b>${n ? n + "분을 찾았습니다" : "빨간 동그라미를 찾지 못했습니다"}</b><span class="sp"></span><button class="btn plain sm" data-page="0">번호 고치기</button></div>
+    <div class="way"><b>클로드에게 맡기기</b><p class="tiny">무료 클로드로 되고 따로 드는 돈은 없습니다. 쓸 수 있는 양을 다 썼다고 나오면 기다렸다가 보내거나 아래 방법으로 넣으세요.</p>
+      <ol class="steps"><li><button class="btn wide" data-act="send-hand">${ico("send")}클로드에게 보내기</button>
+      <p class="tiny">보낼 곳에서 Claude를 고르고 그대로 보내세요. 없으면 ‘이미지 저장’을 누르고 클로드 앱에서 그 사진을 올리세요.</p></li>
+      <li><button class="btn ghost wide" data-act="paste-note">${ico("paste")}받은 글 붙여넣기</button>
+      <p class="tiny">클로드의 답을 복사해 와서 누르세요.</p></li></ol></div>
+    <div class="way"><b>클로드 없이 넣기</b><p class="tiny">손글씨가 한 분씩 나옵니다. 자판의 마이크를 누르고 이름부터 읽으면 글로 적힙니다.</p>
+      <button class="btn ghost wide" data-act="hand-direct">${ico("mic")}한 분씩 말하거나 적기</button></div>
+    <div class="links"><label class="btn plain sm">다음 쪽 더하기${pick("1")}</label><button class="btn plain sm" data-act="drop-hand">사진 빼기</button></div></div>`;
+}
+/* 노트를 크게 펼친다. 글을 받기 전에는 눌러서 번호를 붙이거나 뗄 수 있다 */
+function openPage(at, focus) {
+  const p = hand.pages[at], fix = !paintPreview._all, was = document.getElementById("bigPaper"), y = was ? [was.scrollLeft, was.scrollTop] : null;
+  const m = p.marks[focus || 0], cols = p.marks.length ? p.marks[p.marks.length - 1].col + 1 : 1;
+  openOver(`<h2>노트 사진</h2><div class="stack">
+    ${fix ? '<p class="tiny" style="margin:0">번호가 빠진 이름은 누르면 붙고, 잘못 붙은 번호는 누르면 없어집니다.</p>' : ""}
+    <div class="big" id="bigPaper"><div class="paper"${fix ? ` data-paper="${at}"` : ""} style="width:${Math.min(400, Math.max(200, cols * 100))}%"><img decoding="sync" src="${p.url}" width="${p.w}" height="${p.h}" alt="노트 사진">${numbersHTML(p, at, fix)}</div></div>
+    <button class="btn" data-act="close-over">${fix ? "다 됐습니다" : "닫기"}</button></div>`);
+  const big = document.getElementById("bigPaper"), k = big.scrollWidth / p.w;
+  [big.scrollLeft, big.scrollTop] = y || (focus === undefined || !m ? [0, 0] : [m.x0 * k - 44, m.y0 * k - 24]);
+}
+function lookAt(n) {   // n: 몇째 조각인지
+  let at = 0;
+  while (n >= hand.pages[at].marks.length) n -= hand.pages[at++].marks.length;
+  openPage(at, n);
+}
+function setMark(at, change) {
+  const p = hand.pages[at];
+  change(p.marks);
+  inOrder(p.marks, p.w);
+  hand.asks = [];
+  openPage(at);
+  paintHand();
+  cutPages().catch(() => {});
+}
+function tapPaper(at, img, ev) {
+  const p = hand.pages[at], r = img.getBoundingClientRect(), x = (ev.clientX - r.left) / r.width * p.w, y = (ev.clientY - r.top) / r.height * p.h;
+  if (p.marks.some(m => x > m.x0 && x < m.x1 && y > m.y0 && y < m.y1)) return;
+  const h = (middle(p.marks.map(m => m.y1 - m.y0)) || p.w * .045) / 2, w = (middle(p.marks.map(m => m.x1 - m.x0)) || p.w * .09) / 2;
+  setMark(at, marks => marks.push({ x0: Math.max(0, x - w), y0: Math.max(0, y - h), x1: Math.min(p.w, x + w), y1: Math.min(p.h, y + h) }));
+}
+/* 클로드 앱에 다녀오는 사이에 아이폰이 이 앱을 닫아도 이어서 할 수 있게, 넣던 노트를 이 기기에만 잠시 둔다 */
+const shelf = (mode, run) => new Promise((ok, no) => {
+  const q = indexedDB.open("gyogu.note", 1);
+  q.onupgradeneeded = () => q.result.createObjectStore("note");
+  q.onerror = () => no(q.error);
+  q.onsuccess = () => {
+    const db = q.result, t = db.transaction("note", mode), r = run(t.objectStore("note"));
+    t.oncomplete = () => { db.close(); ok(r.result); };
+    t.onabort = () => { db.close(); no(t.error); };
+  };
+});
+function keepNote(open = true, soon = open) {
+  clearTimeout(keepNote._t);
+  if (soon) { keepNote._t = setTimeout(() => keepNote(open, false), 300); return; }
+  if (!hand) return;
+  const now = { at: Date.now(), open, raw: document.getElementById("noteRaw").value, direct: !!hand.direct, choices: noteChoices, texts: noteTexts, heard: noteHeard, area: noteArea, date: noteDate,
+    pages: hand.pages.map(p => ({ bytes: p.bytes, w: p.w, h: p.h, marks: p.marks })) };
+  shelf("readwrite", s => s.put(now, "now")).catch(() => {});
+}
+function dropNote() { clearTimeout(keepNote._t); return shelf("readwrite", s => s.delete("now")).catch(() => {}); }
+/* 창을 닫을 때. 다 넣었으면(done) 이 기기에 둔 것도 지운다 */
+function putAway(done) {
+  if (!hand) return;
+  if (done) dropNote(); else keepNote(false);
+  hand.pages.concat(hand.cuts, hand.head || []).forEach(x => URL.revokeObjectURL(x.url));
+  hand = null;
+}
+/* 넣던 노트를 다시 펼친다. 창을 연 채로 나갔다가 한 시간 안에 돌아오면 저절로 열린다. 이틀이 지난 것은 지운다 */
+async function bringNote(boot) {
+  let d = null;
+  try { d = await shelf("readonly", s => s.get("now")); } catch (e) { return; }
+  if (!d) return;
+  if (Date.now() - d.at > 1728e5) { dropNote(); return; }
+  if (boot) { if (d.open && Date.now() - d.at < 36e5 && !layerOpen()) openImport(); return; }
+  const raw = document.getElementById("noteRaw");
+  if (!raw || raw.value || hand) return;
+  hand = { pages: d.pages.map(p => ({ ...p, url: URL.createObjectURL(new Blob([p.bytes], { type: "image/jpeg" })) })), cuts: [], asks: [], direct: d.direct };
+  raw.value = d.raw; noteChoices = d.choices; noteTexts = d.texts; noteHeard = d.heard || {}; noteArea = d.area; noteDate = d.date;
+  paintHand();
+  try { await cutPages(); } catch (e) { putAway(true); freshNote(); raw.value = ""; }
+  if (document.getElementById("noteRaw") === raw) paintPreview();
+}
+
 /* ───────── 에버노트 붙여넣기 화면 ───────── */
+let noteChoices = {}, noteArea = null, noteTexts = {}, noteDate = "", noteHeard = {};   // noteArea: 고른 구역. null 이면 노트에서 읽은 구역. noteTexts: 고친 글
+// noteHeard: 한 분씩 넣을 때 알아들은 것. auto: 이름을 알아듣고 골랐다, cut: 글에서 이름을 뗐다, name·sign: 명단에 없는 이름
+function freshNote() { noteChoices = {}; noteArea = null; noteTexts = {}; noteDate = ""; noteHeard = {}; }
 function openImport() {
-  noteChoices = {}; noteArea = null; paintPreview._v = paintPreview._m = null;
+  freshNote(); paintPreview._v = paintPreview._m = paintPreview._all = null;
   const host = document.getElementById("sheetHost");
   host.innerHTML = `<div class="sheet over new" data-close="1"><div class="inner">
     <div class="grab"></div>
     <div class="card">
       <h2>${ico("paste")}노트 넣기</h2>
-      <p class="tiny" style="margin:0 0 12px">심방 노트는 심방과 기도부탁으로, ‘이름 → 내용’으로 적힌 모임 간증은 사람마다 간증으로 나눠 들어갑니다.</p>
       <div class="stack">
-        <textarea id="noteRaw" style="min-height:190px" placeholder="노트의 제목과 내용을 그대로 붙여넣으세요"></textarea>
+        <div id="hand"></div>
+        <p class="tiny" id="noteHelp" style="margin:0">심방 노트는 심방과 기도부탁으로, ‘이름 → 내용’으로 적힌 모임 간증은 사람마다 간증으로 나눠 들어갑니다. 손글씨는 이름에 두른 빨간 동그라미로 사람을 나눕니다.</p>
+        <textarea id="noteRaw" style="min-height:150px" placeholder="노트의 제목과 내용을 그대로 붙여넣으세요"></textarea>
         <button class="btn ghost" data-act="preview">읽어보기</button>
         <div id="preview"></div>
         <button class="btn" data-act="apply-note" disabled>넣기</button>
@@ -1943,55 +2391,232 @@ function openImport() {
       </div>
     </div>
   </div></div>`;
+  paintHand();
+  bringNote();
 }
-let noteChoices = {}, noteArea = null;   // noteArea: 고른 구역. null 이면 노트에서 읽은 구역
+/* 붙여넣은 글과 손글씨 조각을 맞춘다. 글이 빠진 번호도 빈 칸으로 보여 준다 */
+function readNote(raw) {
+  const m = parseMeetingNote(raw, hand && hand.cuts.length) || (hand && hand.direct ? { numbered: true, date: today(), dated: false, area: "", entries: [], skipped: [] } : null);
+  if (!m || !hand) return m;
+  if (m.numbered) {
+    hand.cuts.forEach((c, i) => { if (!m.entries.some(e => e.n === i + 1)) m.entries.push({ n: i + 1, name: "", sign: "", text: "", read: "", line: "", marked: true, unsure: false }); });
+    m.entries.sort((a, b) => a.n - b.n).forEach((e, i) => { e.id = i; e.cut = e.n - 1; });
+    m.entries.forEach(e => { const h = noteHeard[e.id]; if (h && h.name) { e.name = h.name; e.sign = h.sign; } });
+  } else if (m.entries.length === hand.cuts.length) m.entries.forEach((e, i) => { e.cut = i; });
+  return m;
+}
+/* ───────── 한 분씩 직접 넣기 ─────────
+   클로드 없이, 손글씨를 보며 자판의 마이크로 읽거나 적는다. 글 맨 앞의 이름을 알아듣고 그분을 고른다. */
+let talk = null;   // i: 몇째 분인지(-1 은 모임 날짜와 구역), key: 고르는 칸을 다시 그릴지 보는 표
+const CALLED = "(?:[\\s,.]*(형제|자매|집사|장로|[bsdeBSDE](?![A-Za-z]))\\s*(?:님|분)?(?:께서는|께서|은|는|이|가|의)?|\\s*(?:님|씨)(?:께서는|께서|은|는|이|가|의)?|(?!\\s*(?:형제|자매|집사|장로)))(?=$|[\\s,.:·→-])[\\s,.:·→-]*";
+/* 글 맨 앞의 이름. "이 영주 집사님은 …" 처럼 띄어져 있어도 알아듣고, rest 에 나머지 글을 준다. 이름으로 볼 수 없으면 null */
+function leadName(text, area) {
+  const t = text.trim().replace(/^\d{1,2}\s*번[\s,.:]*/, ""), read = name => t.match(new RegExp("^(" + name + ")" + CALLED));
+  const out = (name, m, p, near) => ({ name, sign: m[2] ? { 형제: "b", 자매: "s", 집사: "d", 장로: "e" }[m[2]] || m[2].toLowerCase() : "", called: /[^\s,.:·→-]/.test(m[0].slice(m[1].length)), rest: t.slice(m[0].length), p, near, known: false });
+  const hit = data.people.filter(p => /^[가-힣]{2,}$/.test(p.name)).map(p => [p.name, read([...p.name].join("\\s?") + (p.name.length > 2 ? "(?:은|는|이|가|의)?" : ""))])
+    .filter(x => x[1]).sort((a, b) => b[0].length - a[0].length)[0];
+  if (hit) {
+    const got = out(hit[0], hit[1], null, []), r = matchName(got.name, area), own = (r.kind === "found" ? [personById(r.id)] : r.people).filter(p => !signClash(got, p));
+    if (own.length === 1 && (r.kind === "found" || !area || own[0].area === area)) got.p = own[0];
+    else got.near = data.people.filter(p => p.name === got.name).slice(0, 4);
+    got.known = true;
+    return got;
+  }
+  const m = read("[가-힣](?:\\s?[가-힣]){1,3}?");
+  if (!m) return null;
+  const got = out(m[1].replace(/\s/g, ""), m, null, []);
+  got.near = nearNames(got, { area });
+  return got.called || got.near.length ? got : null;
+}
+function openTalk() {
+  hand.direct = true; paintPreview();
+  const first = paintPreview._all.entries.findIndex(e => !e.text.trim());
+  talk = { i: noteArea === null && !noteDate ? -1 : Math.max(0, first), key: null };
+  document.getElementById("overHost").innerHTML = `<div class="sheet over talk new"><div class="inner">
+    <div class="top"><button class="btn plain sm" data-act="close-over">‹ 목록</button><b id="tNo"></b></div>
+    <div class="tpic" id="tPic"></div>
+    <div id="tIn"></div>
+    <div class="foot"><button class="btn ghost" data-act="talk-prev">이전</button><button class="btn" data-act="talk-next"></button></div></div></div>`;
+  paintTalk(); fitTalk();
+}
+function paintTalk() {
+  const m = paintPreview._all, n = m.entries.length, e = m.entries[talk.i], cut = e ? hand.cuts[e.cut] : hand.head, box = document.getElementById("tIn"), pic = document.getElementById("tPic");
+  document.getElementById("tNo").textContent = e ? `${talk.i + 1} / ${n}` : "모임";
+  pic.style.background = cut ? cut.tone : "none";
+  pic.innerHTML = cut ? `<img decoding="sync" src="${cut.url}" width="${cut.w}" height="${cut.h}" style="width:calc(${Math.round(cut.w * 40 / (cut.tall || 40))}px*var(--fs))" alt="${e ? e.n + "번 손글씨" : "노트 맨 위"}">` : "";
+  pic.scrollTop = 0;
+  if (!e) box.innerHTML = `<div class="stack"><b>어느 구역, 언제 모임인가요?</b><label class="f">구역<select data-marea="1">${areaOptions(m.area)}</select></label><label class="f">날짜<input type="date" data-mdate="1" value="${esc(m.date)}"></label></div>`;
+  else {
+    const old = document.getElementById("tText"), now = old ? old.cloneNode() : null;
+    if (now) {   // 받아쓰던 말이 다음 분 칸에 섞이지 않게 칸을 새로 만들고, 자판이 내려가지 않게 옮겨 간 뒤에 앞 칸을 없앤다
+      old.removeAttribute("id"); old.after(now);
+      if (document.activeElement === old) now.focus();
+      old.remove();
+    } else box.innerHTML = `<div class="stack" style="gap:9px"><textarea id="tText" aria-label="간증" placeholder="자판의 마이크를 누르고 이름부터 읽으세요.&#10;예: 윤소연 자매 학교를 옮겼다&#10;이름은 알아듣고 글에서 뺍니다."></textarea>
+      <div class="pills" id="tNear"></div><select id="tWho" aria-label="누구인지"></select></div>`;
+    document.getElementById("tText").value = e.text;
+    talk.key = null; paintWho();
+  }
+  document.querySelector('[data-act="talk-prev"]').disabled = talk.i < 0;
+  document.querySelector('[data-act="talk-next"]').textContent = !e ? "시작" : talk.i < n - 1 ? "다음 분" : "다 됐습니다";
+}
+/* 고른 분과, 이름이 비슷한 분들 */
+function paintWho() {
+  const m = paintPreview._all, e = m.entries[talk.i], pick = noteChoices[e.id] || "", lead = (pick && pick !== "new") || (noteHeard[e.id] || {}).cut ? null : leadName(document.getElementById("tText").value, m.area);
+  const name = lead ? lead.name : e.name, near = pick ? [] : lead ? lead.near : nearNames(e, m), key = [pick, name, ...near.map(p => p.id)].join(), who = document.getElementById("tWho"), pills = document.getElementById("tNear");
+  if (key === talk.key) return;
+  talk.key = key;
+  who.innerHTML = whoOptions({ ...e, name }, m, pick);
+  who.options[0].textContent = "누구인지 고르세요";
+  who.classList.toggle("on", !!pick);
+  pills.innerHTML = near.map(p => `<button class="pill" data-tnear="${esc(p.id)}">${esc([label(p), p.area || "미지정", near.filter(x => x.name === p.name).length > 1 ? p.phone : ""].filter(Boolean).join(" · "))}</button>`).join("");
+  pills.hidden = !near.length;
+}
+function talkInput() {
+  const m = paintPreview._all, e = m.entries[talk.i], h = noteHeard[e.id] || {};
+  e.text = noteTexts[e.id] = document.getElementById("tText").value;
+  if (!e.text.trim()) {   // 다 지우면 처음부터 다시 듣는다
+    if (h.auto) delete noteChoices[e.id];
+    delete noteHeard[e.id]; e.name = e.sign = "";
+  } else if (!h.cut && (h.auto || !noteChoices[e.id])) {
+    const lead = leadName(e.text, m.area);
+    if (lead && lead.p) { noteChoices[e.id] = lead.p.id; noteHeard[e.id] = { auto: true }; }
+    else if (h.auto) { delete noteChoices[e.id]; delete noteHeard[e.id]; }
+  }
+  paintWho(); keepNote();
+}
+/* 손으로 고른 분은 글을 고쳐도 바뀌지 않는다. same: 글 앞의 이름이 바로 이분이라고 눌러 준 것 */
+function talkPick(who, same) {
+  const e = paintPreview._all.entries[talk.i];
+  if (who) noteChoices[e.id] = who; else delete noteChoices[e.id];
+  noteHeard[e.id] = { ...noteHeard[e.id], auto: false, same: !!same };
+  talk.key = null; paintWho(); keepNote();
+}
+/* 다른 분으로 넘어갈 때, 글 앞의 이름이 그분을 부른 것이면 한 번만 뗀다. 명단의 다른 분 이름이면 그대로 둔다 */
+function talkStore() {
+  const box = document.getElementById("tText"), m = paintPreview._all, e = m.entries[talk.i];
+  if (!e || !box) return;
+  if (box.value !== e.text) talkInput();
+  const h = noteHeard[e.id] || {}, lead = h.cut ? null : leadName(e.text, m.area), pick = noteChoices[e.id], p = personById(pick);
+  if (!lead || !(p ? h.same || lead.name === p.name || (lead.called && !lead.known && nameGap(lead.name, p.name) <= 1) : pick ? pick === "new" : lead.called)) return;
+  if (!p) { e.name = lead.name; e.sign = lead.sign; }
+  noteHeard[e.id] = { cut: true, name: e.name, sign: e.sign };
+  box.value = e.text = noteTexts[e.id] = lead.rest;
+}
+function talkGo(step) {
+  talkStore();
+  if (talk.i + step >= paintPreview._all.entries.length) { closeOver(); return; }
+  talk.i += step;
+  if (talk.i === 0 && step > 0) { noteArea = paintPreview._all.area; noteDate = paintPreview._all.date; }
+  paintTalk();
+  if (talk.i >= 0) document.getElementById("tText").focus();
+}
+/* 목록으로 돌아가 마지막으로 확인하고 넣는다 */
+function leaveTalk() {
+  talkStore(); talk = null;
+  if (hand) keepNote();
+  paintPreview();
+  const go = document.querySelector('[data-act="apply-note"]');
+  if (go && !go.disabled) go.scrollIntoView({ block: "end" });
+}
+/* 자판이 올라오면 보이는 높이가 줄어든다. 그만큼만 쓴다 */
+function fitTalk() {
+  const v = window.visualViewport, box = document.querySelector(".talk");
+  if (!box || !v || v.scale > 1.01) return;
+  box.classList.toggle("typing", window.innerHeight - v.height > 120);
+  box.style.setProperty("--seen", v.height + "px");
+  box.style.transform = v.offsetTop ? `translateY(${v.offsetTop}px)` : "";
+}
+if (window.visualViewport) ["resize", "scroll"].forEach(name => window.visualViewport.addEventListener(name, fitTalk));
+function whyAsk(e, m) {
+  if (!m.numbered) return e.unsure ? "이름이 확실하지 않습니다." : "같은 이름이 있습니다.";
+  if (!e.name) return "이름이 없습니다.";
+  const r = matchName(e.name, m.area);
+  return r.kind === "new" ? "명단에 없는 이름입니다." : r.kind === "found" ? "노트와 명단의 형제 · 자매 표시가 다릅니다."
+    : r.people.length > 1 ? "같은 이름이 있습니다." : "다른 구역에 있는 이름입니다.";
+}
+const opt = (v, t, on) => `<option value="${esc(v)}"${on ? " selected" : ""}>${esc(t)}</option>`;
+/* 누구인지 고르는 칸. more: 목록에서는 앞사람에 이어붙이거나 넣지 않을 수도 있다 */
+function whoOptions(e, m, pick, more) {
+  const people = data.people.slice().sort((a, b) => a.name < b.name ? -1 : a.name > b.name ? 1 : 0), same = people.filter(p => p.name === e.name);
+  const one = p => opt(p.id, [label(p), p.area || "미지정", same.length > 1 && p.name === e.name ? p.phone : ""].filter(Boolean).join(" · "), p.id === pick);
+  const others = people.filter(p => p.name !== e.name), here = others.filter(p => m.area && p.area === m.area), rest = others.filter(p => !here.includes(p));
+  return `${opt("", "고르세요", !pick)}${same.map(one).join("")}
+    ${e.name || !m.numbered ? opt("new", more ? "새로 등록" : "새로 등록: " + e.name, pick === "new") : ""}${more && e.id ? opt("join", "앞사람 글에 이어붙이기", pick === "join") : ""}${more ? opt("skip", "넣지 않기", pick === "skip") : ""}
+    ${here.length ? `<optgroup label="${esc(m.area)}">${here.map(one).join("")}</optgroup>` : ""}
+    ${rest.length ? `<optgroup label="그 밖의 분">${rest.map(one).join("")}</optgroup>` : ""}`;
+}
+const areaOptions = (now, read) => `${opt("", "미지정", !now)}${data.areas.map(a => opt(a, a, a === now)).join("")}${read && !data.areas.includes(read) ? opt(read, read + " (새 구역)", read === now) : ""}`;
 function meetingHTML(m, read) {
-  const plan = meetingPlan(m, noteChoices), byName = (a, b) => a.name < b.name ? -1 : a.name > b.name ? 1 : 0;
-  const people = data.people.slice().sort(byName);
-  const opt = (v, t, on) => `<option value="${esc(v)}"${on ? " selected" : ""}>${esc(t)}</option>`;
-  const areas = data.areas.map(a => opt(a, a, a === m.area)).join("")
-    + (read && !data.areas.includes(read) ? opt(read, read + " (새 구역)", read === m.area) : "");
+  const plan = meetingPlan(m, noteChoices);
+  const seen = {}, widest = hand ? Math.max(1, ...hand.cuts.map(c => c.w)) : 1;
   const rows = m.entries.map(e => {
-    const pick = meetingChoice(e, m, noteChoices), same = people.filter(p => p.name === e.name);
-    const one = p => opt(p.id, [label(p), p.area || "미지정", same.length > 1 && p.name === e.name ? p.phone : ""].filter(Boolean).join(" · "), p.id === pick);
-    const others = people.filter(p => p.name !== e.name), here = others.filter(p => m.area && p.area === m.area), rest = others.filter(p => !here.includes(p));
-    return `<div class="stack" style="border-top:1px solid var(--line);padding-top:12px">
-      <label class="f"><b>${esc(e.name)}</b><select data-mwho="${e.id}">${opt("", "고르세요", !pick)}${same.map(one).join("")}
-        ${opt("new", "새로 등록", pick === "new")}${e.id ? opt("join", "앞사람 글에 이어붙이기", pick === "join") : ""}${opt("skip", "넣지 않기", pick === "skip")}
-        ${here.length ? `<optgroup label="${esc(m.area)}">${here.map(one).join("")}</optgroup>` : ""}
-        ${rest.length ? `<optgroup label="그 밖의 분">${rest.map(one).join("")}</optgroup>` : ""}</select></label>
-      ${pick ? "" : `<b class="tiny" style="color:var(--t-pray)">${e.unsure ? "이름이 확실하지 않습니다." : "같은 이름이 있습니다."} 누구인지 골라 주세요.</b>`}
-      <div class="body" style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(e.text)}</div></div>`;
+    const pick = meetingChoice(e, m, noteChoices), same = data.people.filter(p => p.name === e.name), blank = m.numbered && !e.text.trim(), cut = hand && hand.cuts[e.cut];
+    const near = m.numbered && !pick && e.name ? same.concat(nearNames(e, m).filter(p => !same.includes(p))).slice(0, 4) : [], twice = m.numbered && personById(pick) && seen[pick];
+    if (personById(pick)) seen[pick] = e.n;
+    return `<div class="slip" id="slip${e.id}">
+      ${cut ? `<button class="cut" data-look="${e.cut}" style="background:${cut.tone}" aria-label="${e.cut + 1}번 손글씨 크게 보기"><img decoding="sync" src="${cut.url}" width="${cut.w}" height="${cut.h}" style="width:${(cut.w / widest * 100).toFixed(1)}%" alt=""></button>` : ""}
+      <div class="stack"><label class="f"><b>${m.numbered ? `<i class="num">${e.n}</i>` : ""}${esc(m.numbered ? e.name + e.sign || label(personById(pick) || { name: "이름을 고르세요" }) : e.name)}</b><select data-mwho="${e.id}">${whoOptions(e, m, pick, true)}</select></label>
+      ${pick || blank ? "" : `<b class="tiny" style="color:var(--t-pray)">${whyAsk(e, m)} 누구인지 골라 주세요.</b>`}
+      ${near.length || (m.numbered && !pick && e.name) ? `<div class="pills" style="flex-wrap:wrap">${near.map(p => `<button class="pill" data-mpick="${e.id}|${esc(p.id)}">${esc(label(p) + " · " + (p.area || "미지정"))}</button>`).join("")}<button class="pill" data-mpick="${e.id}|new">새로 등록</button></div>` : ""}
+      ${twice ? `<b class="tiny" style="color:var(--t-pray)">${twice}번과 같은 분입니다. 맞는지 보아 주세요.</b>` : ""}
+      ${m.numbered ? `<textarea data-mtext="${e.id}" aria-label="${e.n}번 간증" placeholder="손글씨를 보고 적으세요. 비워 두면 넣지 않습니다.">${esc(e.text)}</textarea>
+        <span class="tiny" id="odd${e.id}"${ODD.test(e.text) ? "" : " hidden"}>[?]가 있는 곳은 손글씨와 견주어 고쳐 주세요.</span>`
+        : `<div class="body" style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(e.text)}</div>`}</div></div>`;
   }).join("");
+  const none = hand && m.numbered && !hand.direct ? m.entries.filter(e => !e.text.trim()).map(e => e.n) : [];
   return `<div class="stack">
     <b>모임 간증 · ${plan.items.length}건</b>
-    <label class="f">구역<select data-marea="1">${opt("", "미지정", !m.area)}${areas}</select></label>
-    <div class="row"><span class="tiny" style="width:58px">날짜</span><span><span class="nw">${esc(m.date)}</span>${m.dated ? "" : " (노트에 날짜가 없어 오늘로)"}</span></div>
+    <label class="f">구역<select data-marea="1">${areaOptions(m.area, read)}</select></label>
+    ${m.numbered ? `<label class="f">날짜${m.dated || noteDate ? "" : " (노트에 날짜가 없어 오늘로)"}<input type="date" data-mdate="1" value="${esc(m.date)}"></label>`
+      : `<div class="row"><span class="tiny" style="width:58px">날짜</span><span><span class="nw">${esc(m.date)}</span>${m.dated ? "" : " (노트에 날짜가 없어 오늘로)"}</span></div>`}
     <p class="tiny" style="margin:0">이미 있는 분의 구역은 바뀌지 않습니다. 구역은 이름을 찾고 새 분을 등록할 때 씁니다.</p>
+    ${none.length ? `<b class="tiny" style="color:var(--t-pray)">글을 받지 못한 번호: ${none.join(", ")}</b>` : ""}
     ${rows}
     ${m.skipped.length ? `<div class="stack" style="border-top:1px solid var(--line);padding-top:12px"><b class="tiny">넣지 않는 줄</b><div class="tiny" style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(m.skipped.join("\n"))}</div></div>` : ""}
-    ${plan.waiting ? `<b style="color:var(--t-pray)">고르지 않은 이름이 ${plan.waiting}개 있습니다.</b>` : plan.newNames.length ? `<p class="tiny" style="margin:0">새로 등록 ${plan.newNames.length}명: ${esc(plan.newNames.join(", "))}</p>` : ""}
+    <div id="noteFoot">${noteFootHTML(plan)}</div>
   </div>`;
 }
+const ODD = /\[\s*[??]\s*\]/;
+const noteFootHTML = plan => plan.waiting ? `<button class="link" style="padding:4px 0;color:var(--t-pray)" data-act="next-name">고르지 않은 이름 ${plan.waiting}개 보기 ›</button>`
+  : plan.newNames.length ? `<p class="tiny" style="margin:0">새로 등록 ${plan.newNames.length}명: ${esc(plan.newNames.join(", "))}</p>` : "";
+/* 넣기 단추와 그 위의 한 줄만 다시 그린다. 글을 고치는 동안 칸이 새로 그려지지 않게 한다 */
+function paintGo() {
+  const m = paintPreview._all, go = document.querySelector('[data-act="apply-note"]'), plan = meetingPlan(m, noteChoices), can = !plan.waiting && plan.items.length > 0;
+  document.getElementById("noteFoot").innerHTML = noteFootHTML(plan);
+  go.disabled = !can;
+  go.textContent = "간증 " + plan.items.length + "건 넣기";
+  paintPreview._m = can ? m : null;
+}
+const stretch = el => { if (el.scrollHeight > el.clientHeight) el.style.height = el.scrollHeight + 2 + "px"; };
 function paintPreview() {
   const raw = (document.getElementById("noteRaw") || {}).value || "";
-  const go = document.querySelector('[data-act="apply-note"]'), m = parseMeetingNote(raw);
-  paintPreview._m = paintPreview._v = null;
+  const go = document.querySelector('[data-act="apply-note"]'), m = readNote(raw), box = document.getElementById("preview");
+  paintPreview._m = paintPreview._v = paintPreview._all = null;
   go.textContent = "넣기";
   if (m) {
     const read = m.area;
     if (noteArea !== null) m.area = noteArea;
-    const plan = meetingPlan(m, noteChoices), can = !plan.waiting && plan.items.length > 0;
-    document.getElementById("preview").innerHTML = meetingHTML(m, read);
-    go.disabled = !can;
-    go.textContent = "간증 " + plan.items.length + "건 넣기";
-    paintPreview._m = can ? m : null;
+    if (m.numbered && noteDate) m.date = noteDate;
+    if (m.numbered) m.entries.forEach(e => { if (e.id in noteTexts) e.text = noteTexts[e.id]; });
+    paintPreview._all = m;
+    box.innerHTML = meetingHTML(m, read);
+    paintGo();
+    paintHand();
+    box.querySelectorAll("[data-mtext]").forEach(stretch);
+    if (hand) keepNote();
+    return;
+  }
+  paintHand();
+  if (hand) {
+    box.innerHTML = raw.trim() ? '<p class="muted" style="margin:0">붙여넣은 글에서 [1], [2] 번호를 찾지 못했습니다. 클로드의 답을 복사했는지 보아 주세요.</p>' : "";
+    go.disabled = true;
     return;
   }
   const v = parseVisitNote(raw);
   const ok = v.name && (v.visit || v.prayers.length);
   const unclear = ok ? unclearNames(v, noteChoices) : [], ready = ok && unclear.every(u => noteChoices[u.name]);
-  document.getElementById("preview").innerHTML = ok ? `
+  box.innerHTML = ok ? `
     <div class="card" style="margin:0">
       <div class="stack">
         <div class="row"><span class="tiny" style="width:58px">이름</span><b>${esc(v.name)}</b></div>
@@ -2006,7 +2631,7 @@ function paintPreview() {
           ${u.people.map(p => `<option value="${esc(p.id)}"${noteChoices[u.name] === p.id ? " selected" : ""}>${esc([p.name, p.area || "미지정", p.phone].filter(Boolean).join(" · "))}</option>`).join("")}
           <option value="new"${noteChoices[u.name] === "new" ? " selected" : ""}>새로 등록</option></select></label>`).join("")}</div>` : ""}
     </div>` : `<p class="muted">이름과 내용을 찾지 못했습니다. 심방 노트는 제목에 “…s 심방”이, 모임 간증은 줄마다 “이름 → 내용”이 있는지 확인해 주세요.</p>`;
-  document.querySelector('[data-act="apply-note"]').disabled = !ready;
+  go.disabled = !ready;
   paintPreview._v = ready ? v : null;
 }
 
@@ -2137,7 +2762,7 @@ function openOver(inner) {
   host.innerHTML =
     `<div class="sheet over${host.innerHTML ? "" : " new"}" data-closeover="1"><div class="inner"><div class="grab"></div><div class="card">${inner}</div></div></div>`;
 }
-function closeOver() { document.getElementById("overHost").innerHTML = ""; editing = null; holdPage(); }
+function closeOver() { if (talk) leaveTalk(); document.getElementById("overHost").innerHTML = ""; editing = null; holdPage(); }
 function openEdit(pid, k) {
   const p = personById(pid), l = p && p.logs.find(x => x.k === k);
   if (!l) return;
@@ -2446,11 +3071,17 @@ function lockSettingsHTML() {
 
 
 document.addEventListener("click", (ev) => {
-  const el = ev.target.closest("[data-tab],[data-act],[data-group],[data-open],[data-area],[data-scope],[data-rscope],[data-stab],[data-lfilter],[data-qarea],[data-qday],[data-toggle],[data-dellog],[data-leave],[data-delarea],[data-findname],[data-undeacon],[data-editlog],[data-etype],[data-qtype],[data-pick],[data-share],[data-fold],[data-foldall],[data-sound],[data-plan],[data-visit],[data-qkin],[data-one],[data-home],[data-moveto],[data-frole],[data-fs],[data-closeover],[data-close]");
+  const el = ev.target.closest("[data-tab],[data-mpick],[data-tnear],[data-page],[data-look],[data-unmark],[data-paper],[data-act],[data-group],[data-open],[data-area],[data-scope],[data-rscope],[data-stab],[data-lfilter],[data-qarea],[data-qday],[data-toggle],[data-dellog],[data-leave],[data-delarea],[data-findname],[data-undeacon],[data-editlog],[data-etype],[data-qtype],[data-pick],[data-share],[data-fold],[data-foldall],[data-sound],[data-plan],[data-visit],[data-qkin],[data-one],[data-home],[data-moveto],[data-frole],[data-fs],[data-closeover],[data-close]");
   if (!el) return;
   const d = el.dataset;
 
   if (d.closeover) { if (ev.target === el) closeOver(); return; }
+  if (d.tnear) { talkPick(d.tnear, true); return; }
+  if (d.mpick) { const [id, who] = d.mpick.split("|"); noteChoices[id] = who; paintPreview(); return; }
+  if (d.page) { openPage(Number(d.page)); return; }
+  if (d.look) { lookAt(Number(d.look)); return; }
+  if (d.unmark) { const [at, i] = d.unmark.split("|").map(Number); setMark(at, marks => marks.splice(i, 1)); return; }
+  if (d.paper) { tapPaper(Number(d.paper), el.querySelector("img"), ev); return; }
   if (d.editlog) { openEdit(...d.editlog.split("|")); return; }
   if (d.etype || d.qtype) {
     if (d.qtype) { quick.type = d.qtype; openQuick(); return; }
@@ -2694,12 +3325,31 @@ document.addEventListener("click", (ev) => {
     case "face": faceOpen(); break;
     case "forgot": forgotCode(); break;
     case "import": openImport(); break;
-    case "preview": noteChoices = {}; noteArea = null; paintPreview(); break;
+    case "preview": freshNote(); paintPreview(); break;
+    case "send-hand": sendHand(); break;
+    case "paste-note": pasteNote(); break;
+    case "hand-direct": openTalk(); break;
+    case "hand-ways": hand.direct = false; paintPreview(); break;
+    case "talk-prev": talkGo(-1); break;
+    case "talk-next": talkGo(1); break;
+    case "drop-hand":
+      if (paintPreview._all && !confirm("사진과 받은 글을 지우고 처음부터 할까요?")) break;
+      putAway(true); freshNote(); paintPreview._all = paintPreview._m = null;
+      document.getElementById("noteRaw").value = document.getElementById("preview").innerHTML = "";
+      document.querySelector('[data-act="apply-note"]').textContent = "넣기";
+      document.querySelector('[data-act="apply-note"]').disabled = true;
+      paintHand();
+      break;
+    case "next-name": {
+      const m = paintPreview._all, e = m.entries.find(e => (!m.numbered || e.text.trim()) && !meetingChoice(e, m, noteChoices));
+      if (e) document.getElementById("slip" + e.id).scrollIntoView({ block: "start", behavior: "smooth" });
+      break;
+    }
     case "apply-note": {
       const v = paintPreview._v, m = paintPreview._m;
       if (m) {
         const said = applyMeeting(m, noteChoices);
-        if (said) { closeSheet(); commit(said); }
+        if (said) { putAway(true); closeSheet(); commit(said); }
         break;
       }
       if (!v) break;
@@ -2798,10 +3448,20 @@ document.addEventListener("input", (ev) => {
   if (el.id === "pq") { prayerSearch = el.value; document.getElementById("results").innerHTML = prayerListHTML(); return; }
   if (el.id === "rq") { recordSearch = el.value; document.getElementById("results").innerHTML = recordListHTML(); return; }
   if (el.id === "cq") { cardSearch = el.value.trim(); document.getElementById("cardList").innerHTML = cardListHTML(); return; }
-  if (el.id === "noteRaw") {   // 글을 고치면 다시 읽어야 넣을 수 있다
+  if (el.id === "noteRaw") {   // 글을 고치면 다시 읽어야 넣을 수 있다. 붙여넣으면 바로 읽는다
+    if (ev.inputType === "insertFromPaste") { freshNote(); paintPreview(); return; }
     document.getElementById("preview").innerHTML = "";
     document.querySelector('[data-act="apply-note"]').disabled = true;
-    paintPreview._v = paintPreview._m = null;
+    paintPreview._v = paintPreview._m = paintPreview._all = null;
+    return;
+  }
+  if (el.id === "tText") { talkInput(); return; }
+  if (el.dataset.mtext) {
+    const id = el.dataset.mtext, e = paintPreview._all.entries[id];
+    noteTexts[id] = e.text = el.value;
+    document.getElementById("odd" + id).hidden = !ODD.test(el.value);
+    stretch(el); paintGo();
+    if (hand) keepNote();
     return;
   }
   if (el.id === "linkBox") { if (el.value.includes("gyogu:")) useLink(el.value); return; }
@@ -2833,8 +3493,11 @@ document.addEventListener("change", (ev) => {
   }
   if (el.dataset.card) { if (el.checked) cardPicked.add(el.dataset.card); else cardPicked.delete(el.dataset.card); paintCards(); return; }
   if (el.id === "qUrgent") { quick.urgent = el.checked; return; }
+  if (el.id === "tWho") { talkPick(el.value); return; }
   if (el.dataset.mwho) { noteChoices[el.dataset.mwho] = el.value; paintPreview(); return; }
   if (el.dataset.marea) { noteArea = el.value; paintPreview(); return; }
+  if (el.dataset.mdate) { noteDate = el.value; paintPreview(); return; }
+  if (el.dataset.photos !== undefined) { takePhotos([...el.files], el.dataset.photos); return; }
   if (el.dataset.who) { noteChoices[el.dataset.who] = el.value; paintPreview(); return; }
   if (el.id === "rMonth" || el.id === "rArea" || el.id === "rDetail") {
     rep = { month: document.getElementById("rMonth").value, area: document.getElementById("rArea").value, detail: document.getElementById("rDetail").checked };
@@ -2868,9 +3531,11 @@ dressLink();
 render();
 if (ui.lock && window.isSecureContext) setLocked(true);
 if (configured() && signedIn()) sync(true);
+bringNote(true);
 if ("serviceWorker" in navigator && window.isSecureContext) navigator.serviceWorker.register("sw.js").catch(() => {});
 window.addEventListener("online", () => { if (configured() && signedIn()) sync(true); });
 document.addEventListener("visibilitychange", () => {
+  if (document.hidden && hand) keepNote(true, false);
   if (ui.lock && window.isSecureContext) {
     if (document.hidden) { if (!locked) hiddenAt = Date.now(); }
     else if (!locked && hiddenAt && Date.now() - hiddenAt > 60000) setLocked(true);
