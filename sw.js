@@ -1,5 +1,6 @@
 // 인터넷이 없을 때도 앱 화면이 열리게 한다. 성도 자료는 여기에 저장하지 않는다.
-const CACHE = "gyogu-v5";
+const CACHE = "gyogu-v6";
+const WAIT = 3000;   // 이만큼 기다려도 오지 않으면 저장해 둔 화면을 먼저 보인다
 const FILES = ["./", "manifest.webmanifest", "icon-180.png", "icon-192.png"];
 self.addEventListener("install", e => {
   self.skipWaiting();
@@ -14,9 +15,15 @@ self.addEventListener("fetch", e => {
   const page = e.request.mode === "navigate";
   if (e.request.method !== "GET" || (!page && !mine.includes(url.href))) return;   // Supabase 요청은 건드리지 않는다
   const key = page ? new URL("./", self.registration.scope).href : url.href;
-  // 늘 새 것을 먼저 받고, 안 되면 저장해 둔 것을 쓴다
-  e.respondWith(fetch(e.request).then(res => {
-    if (res.ok) { const copy = res.clone(); e.waitUntil(caches.open(CACHE).then(c => c.put(key, copy))); }
-    return res;
-  }).catch(() => caches.match(key)));
+  // 늘 새 것을 먼저 받고, 안 되거나 너무 느리면 저장해 둔 것을 쓴다
+  const kept = () => caches.match(key);
+  const fresh = fetch(e.request).then(async res => {
+    if (res.ok) { const copy = res.clone(); await caches.open(CACHE).then(c => c.put(key, copy)).catch(() => {}); return res; }
+    return (await kept()) || res;
+  });
+  e.waitUntil(fresh.catch(() => {}));   // 저장해 둔 것을 보인 뒤에도 새것은 마저 받아 둔다
+  e.respondWith(new Promise((ok, no) => {
+    const slow = setTimeout(() => kept().then(c => { if (c) ok(c); }), WAIT);
+    fresh.then(ok, err => kept().then(c => c ? ok(c) : no(err))).finally(() => clearTimeout(slow));
+  }));
 });
