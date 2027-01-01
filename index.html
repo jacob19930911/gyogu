@@ -352,15 +352,27 @@ html.held body{position:fixed;top:var(--held);left:0;right:0}
 .chead h2{flex:1;min-width:0;margin:0;font-size:1.05rem;letter-spacing:-.03em}
 .chead .dial{flex:none;font-size:22px;line-height:1}
 .chead .btn{flex:none;padding-left:10px;padding-right:10px}
+.card.ccard{padding-left:6px;padding-right:6px}
+.ccard .chead{padding:0 6px}
 .cgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;text-align:center}
 .cgrid em{font-style:normal;font-size:12px;color:var(--sub);padding:2px 0}
-.cday{min-height:46px;padding:4px 0;border:0;border-radius:10px;background:none;color:inherit;font:inherit;display:flex;flex-direction:column;align-items:center;gap:3px}
+.cday{min-width:0;min-height:78px;padding:3px 0;border:0;border-top:1px solid var(--line);border-radius:8px;background:none;color:inherit;font:inherit;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:2px;overflow:hidden}
+.cday>span{font-size:13px;line-height:1.3;text-align:center}
 .cday.now>span{color:var(--accent);font-weight:800}
-.cday[aria-pressed=true]{background:var(--tint)}
-.cday i{display:flex;align-items:center;gap:2px;height:10px;font-style:normal}
-.cday b{width:6px;height:6px;border-radius:50%;background:var(--sub)}
-.cday b.v{background:var(--accent)}
+.cday[aria-pressed=true]{background:var(--tint);box-shadow:inset 0 0 0 1.5px var(--accent)}
+.cday u{display:block;flex:none;overflow:hidden;white-space:nowrap;margin:0 1px;padding:1px 1px;border-radius:4px;background:var(--fill);font-size:10px;line-height:1.35;letter-spacing:-.06em;text-align:center;text-decoration:none}
+.cday u.v{background:var(--sel);color:var(--on);font-weight:700}
 .cday small{font-size:10px;line-height:1;color:var(--sub)}
+@media (max-width:359px){.cday u{font-size:9px;margin:0;padding:1px 0}}
+.mev{display:flex;gap:12px;align-items:center;width:100%;padding:9px 0;border:0;border-top:1px solid var(--line);background:none;color:inherit;font:inherit;text-align:left}
+.mev .md{flex:none;width:2.6em;display:flex;flex-direction:column;align-items:center;line-height:1.2}
+.mev .md b{font-size:1.1rem}
+.mev .md small,.mev .mt small{color:var(--sub);font-size:.78rem}
+.mev .mt{flex:1;min-width:0;display:flex;flex-direction:column;padding-left:10px;border-left:3px solid var(--fill)}
+.mev .mt.v{border-left-color:var(--accent)}
+.mev .mt b,.mev .mt small{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.mev .mt b{font-size:.95rem;font-weight:600}
+.mev.past{opacity:.5}
 .cev{display:flex;flex-wrap:wrap;gap:2px 10px;align-items:baseline;padding:8px 0;border-top:1px solid var(--line)}
 .cev>.tiny{min-width:6.4em}
 .cev>div{flex:1 1 11em;min-width:0}
@@ -2197,6 +2209,20 @@ let recordMode = "기록", calShift = 0, calPicked = "";
 /* 구글 캘린더 일정. 맥이 읽어 동기화해 둔 것을 보기만 한다 */
 const ymd = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 const eventsOn = day => data.calendar.events.filter(e => e.date <= day && day <= (e.end || e.date));
+/* 좁은 칸에는 한 줄만 넣는다. 심방은 이름만, 다른 일정은 짧게 줄인다 */
+const cellTitle = t => {
+  let s = t.replace(/^\s*(오전|오후)\s*\d{1,2}시(\s*\d{1,2}분)?\s*/, "").trim();
+  if (s.includes("심방")) s = s.replace(/^\d{3}\s*(조|구역)\s*/, "").replace(/심방/g, "").trim() || "심방";
+  else s = s.replace(/^(\d{3})\s*(조|구역)\s*모임/, "$1모임").replace(/^(서초)?교구\s*/, "");
+  return fitCell(s.replace(/\s+/g, "") || t);
+};
+/* 글자가 반쯤 잘리지 않게 칸에 들어가는 만큼만 남긴다. 한글은 1, 숫자와 영어는 0.6 */
+const fitCell = s => {
+  let out = "", width = 0;
+  for (const c of s) { width += /[\x00-\xff]/.test(c) ? 0.6 : 1; if (width > 4.7) break; out += c; }
+  return out;
+};
+const visitFirst = (x, y) => y.title.includes("심방") - x.title.includes("심방");
 function calendarHTML() {
   const now = today(), picked = calPicked || now;
   const first = new Date(Number(now.slice(0, 4)), Number(now.slice(5, 7)) - 1 + calShift, 1);
@@ -2204,12 +2230,22 @@ function calendarHTML() {
   let cells = "<span></span>".repeat(first.getDay());
   for (let i = 1; i <= count; i++) {
     const day = ymd(new Date(first.getFullYear(), first.getMonth(), i)), list = eventsOn(day);
-    const visit = list.some(e => e.title.includes("심방"));
+    // 심방을 먼저 보인다. 칸에 다 못 담는 일정은 수로 알린다
+    const shown = list.slice().sort(visitFirst).slice(0, 3);
     cells += `<button class="cday${day === now ? " now" : ""}" data-cday="${day}" aria-pressed="${day === picked}" aria-label="${i}일, 일정 ${list.length}개">
-      <span>${i}</span><i>${list.length ? `<b class="${visit ? "v" : ""}"></b>` : ""}${list.length > 1 ? `<small>${list.length}</small>` : ""}</i></button>`;
+      <span>${i}</span>${shown.map(e => `<u${e.title.includes("심방") ? ' class="v"' : ""}>${esc(cellTitle(e.title))}</u>`).join("")}${list.length > 3 ? `<small>+${list.length - 3}</small>` : ""}</button>`;
   }
   const list = eventsOn(picked), parts = dayParts(picked);
-  return `<div class="card">
+  const from = ymd(first), to = ymd(new Date(first.getFullYear(), first.getMonth(), count));
+  const inMonth = data.calendar.events.filter(e => e.date <= to && (e.end || e.date) >= from);
+  const md = d => `${Number(d.slice(5, 7))}.${Number(d.slice(8))}`;
+  const row = e => {
+    const start = e.date < from ? from : e.date, w = dayParts(start);
+    return `<button class="mev${(e.end || e.date) < now ? " past" : ""}" data-cday="${start}">
+      <span class="md"><b>${Number(start.slice(8))}</b><small>${w ? w.w : ""}</small></span>
+      <span class="mt${e.title.includes("심방") ? " v" : ""}"><b>${esc(e.title.trim())}</b><small>${esc([e.end ? "~ " + md(e.end) : e.time || "종일", e.place].filter(Boolean).join(" · "))}</small></span></button>`;
+  };
+  return `<div class="card ccard">
       <div class="chead"><button class="dial" data-cmove="-1" aria-label="지난달">‹</button>
         <h2 class="nw">${first.getFullYear()}년 ${first.getMonth() + 1}월</h2>
         <button class="btn ghost sm" data-cmove="0">오늘</button>
@@ -2221,6 +2257,7 @@ function calendarHTML() {
         <div><b>${rich(e.title)}</b>${e.place ? `<div class="tiny">${rich(e.place)}</div>` : ""}</div></div>`).join("")
         || `<p class="muted" style="margin:0">일정이 없습니다.</p>`}
     </div>
+    ${inMonth.length ? `<div class="card"><h2>${first.getMonth() + 1}월 일정 <span class="tiny">${inMonth.length}건</span></h2>${inMonth.map(row).join("")}</div>` : ""}
     <p class="tiny">${data.calendar.events.length
       ? "맥의 교구수첩이 켜져 있을 때 구글 캘린더를 새로 읽어 옵니다."
       : "아직 가져온 일정이 없습니다. 맥의 교구수첩 설정에서 구글 캘린더를 연결하고 동기화해 주세요."}</p>`;
