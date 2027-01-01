@@ -348,6 +348,23 @@ html.held body{position:fixed;top:var(--held);left:0;right:0}
 .answer{color:var(--t-testi);font-weight:600;margin-top:6px;overflow-wrap:anywhere;font-size:calc(15px*var(--fs))}
 
 .stat b small{font-size:.56em;font-weight:600;letter-spacing:0;opacity:.82;margin-left:1px}
+.chead{display:flex;align-items:center;gap:4px;margin-bottom:10px}
+.chead h2{flex:1;min-width:0;margin:0;font-size:1.05rem;letter-spacing:-.03em}
+.chead .dial{flex:none;font-size:22px;line-height:1}
+.chead .btn{flex:none;padding-left:10px;padding-right:10px}
+.cgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;text-align:center}
+.cgrid em{font-style:normal;font-size:12px;color:var(--sub);padding:2px 0}
+.cday{min-height:46px;padding:4px 0;border:0;border-radius:10px;background:none;color:inherit;font:inherit;display:flex;flex-direction:column;align-items:center;gap:3px}
+.cday.now>span{color:var(--accent);font-weight:800}
+.cday[aria-pressed=true]{background:var(--tint)}
+.cday i{display:flex;align-items:center;gap:2px;height:10px;font-style:normal}
+.cday b{width:6px;height:6px;border-radius:50%;background:var(--sub)}
+.cday b.v{background:var(--accent)}
+.cday small{font-size:10px;line-height:1;color:var(--sub)}
+.cev{display:flex;flex-wrap:wrap;gap:2px 10px;align-items:baseline;padding:8px 0;border-top:1px solid var(--line)}
+.cev>.tiny{min-width:6.4em}
+.cev>div{flex:1 1 11em;min-width:0}
+.cev b{overflow-wrap:anywhere}
 .filters{display:grid;gap:10px}
 .filters>*{min-width:0}
 .filters .search{margin:0}
@@ -669,7 +686,8 @@ const uid = () =>
 
 function emptyData() {
   return { people: [], officers: [], areas: DEFAULT_AREAS.slice(),
-           tombstones: {}, settingsUpdatedAt: "" };   // 비어 있으면 다른 기기의 설정을 덮지 않는다
+           tombstones: {}, settingsUpdatedAt: "",
+           calendar: { updatedAt: "", events: [] } };   // 비어 있으면 다른 기기의 설정을 덮지 않는다
 }
 
 let data = emptyData();
@@ -705,6 +723,8 @@ function normalize(d) {
   out.officers = out.officers || [];
   out.tombstones = out.tombstones || {};
   out.settingsUpdatedAt = out.settingsUpdatedAt || "";
+  const book = out.calendar || {};
+  out.calendar = { updatedAt: book.updatedAt || "", events: Array.isArray(book.events) ? book.events : [] };
   return out;
 }
 
@@ -1567,6 +1587,9 @@ function mergeData(local, remote) {
   const pick = [src, local, remote].find(d => (d.officers || []).length);
   out.officers = pick ? pick.officers.slice() : [];
   out.settingsUpdatedAt = src.settingsUpdatedAt || "";
+  // 달력은 맥이 읽어 온 것이라, 더 늦게 읽은 쪽을 통째로 쓴다
+  const book = d => d.calendar || { updatedAt: "", events: [] };
+  out.calendar = book(local).updatedAt >= book(remote).updatedAt ? book(local) : book(remote);
   return out;
 }
 
@@ -1957,7 +1980,7 @@ const noneHTML = (text, narrowed, more) => `<div class="card none-yet" style="ma
   ${narrowed || more ? `<div class="row" style="flex-wrap:wrap;margin-top:12px">${more || ""}${narrowed ? '<button class="btn ghost sm" data-act="show-all">조건 지우기</button>' : ""}</div>` : ""}</div>`;
 function showAll() {
   search = areaFilter = groupFilter = initial = prayerSearch = recordSearch = "";
-  prayingOnly = false; prayerScope = "기도 중"; recordScope = "전체";
+  prayingOnly = false; prayerScope = "기도 중"; recordScope = "전체"; recordMode = "기록";
 }
 function visiblePeople() {
   return data.people.filter(p => {
@@ -2169,6 +2192,39 @@ function prayerHTML(r) {
 
 /* 심방 및 간증 */
 let recordScope = "전체", recordSearch = "";
+let recordMode = "기록", calShift = 0, calPicked = "";
+
+/* 구글 캘린더 일정. 맥이 읽어 동기화해 둔 것을 보기만 한다 */
+const ymd = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const eventsOn = day => data.calendar.events.filter(e => e.date <= day && day <= (e.end || e.date));
+function calendarHTML() {
+  const now = today(), picked = calPicked || now;
+  const first = new Date(Number(now.slice(0, 4)), Number(now.slice(5, 7)) - 1 + calShift, 1);
+  const count = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate();
+  let cells = "<span></span>".repeat(first.getDay());
+  for (let i = 1; i <= count; i++) {
+    const day = ymd(new Date(first.getFullYear(), first.getMonth(), i)), list = eventsOn(day);
+    const visit = list.some(e => e.title.includes("심방"));
+    cells += `<button class="cday${day === now ? " now" : ""}" data-cday="${day}" aria-pressed="${day === picked}" aria-label="${i}일, 일정 ${list.length}개">
+      <span>${i}</span><i>${list.length ? `<b class="${visit ? "v" : ""}"></b>` : ""}${list.length > 1 ? `<small>${list.length}</small>` : ""}</i></button>`;
+  }
+  const list = eventsOn(picked), parts = dayParts(picked);
+  return `<div class="card">
+      <div class="chead"><button class="dial" data-cmove="-1" aria-label="지난달">‹</button>
+        <h2 class="nw">${first.getFullYear()}년 ${first.getMonth() + 1}월</h2>
+        <button class="btn ghost sm" data-cmove="0">오늘</button>
+        <button class="dial" data-cmove="1" aria-label="다음 달">›</button></div>
+      <div class="cgrid">${["일", "월", "화", "수", "목", "금", "토"].map(w => `<em>${w}</em>`).join("")}${cells}</div>
+    </div>
+    <div class="card" id="dayCard"><h2 class="nw">${Number(picked.slice(5, 7))}월 ${Number(picked.slice(8))}일${parts ? " (" + parts.w + ")" : ""}</h2>
+      ${list.map(e => `<div class="cev"><span class="tiny nw">${esc(e.time || "종일")}</span>
+        <div><b>${rich(e.title)}</b>${e.place ? `<div class="tiny">${rich(e.place)}</div>` : ""}</div></div>`).join("")
+        || `<p class="muted" style="margin:0">일정이 없습니다.</p>`}
+    </div>
+    <p class="tiny">${data.calendar.events.length
+      ? "맥의 교구수첩이 켜져 있을 때 구글 캘린더를 새로 읽어 옵니다."
+      : "아직 가져온 일정이 없습니다. 맥의 교구수첩 설정에서 구글 캘린더를 연결하고 동기화해 주세요."}</p>`;
+}
 function recordListHTML() {
   const kinds = recordScope === "전체" ? ["심방", "간증"] : [recordScope];
   const rows = onePerVisit(allLogs(kinds).filter(r => (!areaFilter || r.person.area === areaFilter) && (!recordSearch || logMatches(r, recordSearch))));
@@ -2180,7 +2236,9 @@ function recordListHTML() {
     + list.map(r => logHTML(r, true)).join("")).join("");
 }
 function viewRecords() {
-  return `<div class="duo" style="margin-bottom:12px">
+  const modes = `<div class="pills seg" style="margin-bottom:12px">${["기록", "달력"].map(m => `<button class="pill" aria-pressed="${recordMode === m}" data-rmode="${m}">${m}</button>`).join("")}</div>`;
+  if (recordMode === "달력") return modes + calendarHTML();
+  return modes + `<div class="duo" style="margin-bottom:12px">
       <button class="tile" data-act="import"><span>${ico("paste")}</span><span>노트 넣기<span class="tiny">심방 · 간증</span></span></button>
       <button class="tile" data-act="report"><span>${ico("chart")}</span><span>월 보고서<span class="tiny">보기 · 인쇄</span></span></button></div>
     <div class="filters">
@@ -3919,7 +3977,7 @@ function lockSettingsHTML() {
 
 
 document.addEventListener("click", (ev) => {
-  const el = ev.target.closest("[data-tab],[data-mpick],[data-tnear],[data-tarea],[data-cutat],[data-note],[data-page],[data-look],[data-unmark],[data-paper],[data-act],[data-group],[data-open],[data-area],[data-scope],[data-rscope],[data-stab],[data-lfilter],[data-qarea],[data-qday],[data-toggle],[data-dellog],[data-leave],[data-delarea],[data-findname],[data-undeacon],[data-editlog],[data-etype],[data-qtype],[data-pick],[data-share],[data-fold],[data-foldall],[data-sound],[data-plan],[data-visit],[data-qkin],[data-one],[data-home],[data-moveto],[data-frole],[data-fs],[data-closeover],[data-close]");
+  const el = ev.target.closest("[data-tab],[data-mpick],[data-tnear],[data-tarea],[data-cutat],[data-note],[data-page],[data-look],[data-unmark],[data-paper],[data-act],[data-group],[data-open],[data-area],[data-scope],[data-rscope],[data-rmode],[data-cday],[data-cmove],[data-stab],[data-lfilter],[data-qarea],[data-qday],[data-toggle],[data-dellog],[data-leave],[data-delarea],[data-findname],[data-undeacon],[data-editlog],[data-etype],[data-qtype],[data-pick],[data-share],[data-fold],[data-foldall],[data-sound],[data-plan],[data-visit],[data-qkin],[data-one],[data-home],[data-moveto],[data-frole],[data-fs],[data-closeover],[data-close]");
   if (!el) return;
   const d = el.dataset;
 
@@ -3986,6 +4044,9 @@ document.addEventListener("click", (ev) => {
   if (d.area !== undefined) { areaFilter = d.area; render(); return; }
   if (d.scope) { prayerScope = d.scope; render(); return; }
   if (d.rscope) { recordScope = d.rscope; render(); return; }
+  if (d.rmode) { recordMode = d.rmode; render(); return; }
+  if (d.cday) { calPicked = d.cday; render(); return; }
+  if (d.cmove !== undefined) { const step = Number(d.cmove); calShift = step ? calShift + step : 0; if (!step) calPicked = ""; render(); return; }
   if (d.stab) { sheetTab = d.stab; paintSheet(); return; }
 
   if (d.findname) {
@@ -4125,7 +4186,7 @@ document.addEventListener("click", (ev) => {
       if (card) { card.scrollIntoView({ block: "start", behavior: "smooth" }); break; }
       showAll(); endPicking();
       if (d.to !== "everyone") tab = d.to === "visits" ? "records" : "prayer";
-      if (d.to === "visits") recordScope = "심방";
+      if (d.to === "visits") { recordScope = "심방"; recordMode = "기록"; }
       if (d.to === "answered") prayerScope = "응답됨";
       render(); window.scrollTo(0, 0);
       break;
