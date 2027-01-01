@@ -1,5 +1,5 @@
 // 인터넷이 없을 때도 앱 화면이 열리게 한다. 성도 자료는 여기에 저장하지 않는다.
-const CACHE = "gyogu-v9";
+const CACHE = "gyogu-v10";
 const WAIT = 3000;   // 이만큼 기다려도 오지 않으면 저장해 둔 화면을 먼저 보인다
 const FILES = ["./", "manifest.webmanifest", "icon-180.png", "icon-192.png"];
 self.addEventListener("install", e => {
