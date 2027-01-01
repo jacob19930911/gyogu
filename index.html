@@ -292,6 +292,13 @@ html.held body{position:fixed;top:var(--held);left:0;right:0}
 .sheetbar .btn{justify-self:start;max-width:100%;min-height:44px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:none;padding:7px 8px;font-size:calc(16px*var(--fs))}
 .sheetbar .btn:last-child{justify-self:end}
 .sheetbar b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.savebar{position:sticky;bottom:calc(-1 * (env(safe-area-inset-bottom,0px) + 20px));z-index:3;display:flex;align-items:center;gap:12px;margin:12px -16px 0;
+  padding:10px 16px calc(env(safe-area-inset-bottom,0px) + 10px);background:color-mix(in srgb,var(--bg) 90%,transparent);
+  -webkit-backdrop-filter:saturate(180%) blur(16px);backdrop-filter:saturate(180%) blur(16px)}
+.savebar .two{flex:1;min-width:0;display:grid}
+.savebar .state{font-weight:800;color:var(--accent);font-size:calc(15px*var(--fs));line-height:1.35}
+.savebar .btn{flex:none;min-width:112px}
+main .savebar{bottom:calc(var(--tabbar) + 6px);margin:12px 0 0;border-radius:18px;padding:10px 14px;background:var(--card);box-shadow:var(--lift)}
 .grab{width:38px;height:5px;border-radius:999px;background:color-mix(in srgb,var(--sub) 32%,transparent);margin:0 auto 12px}
 .over .inner{background:var(--card);padding-top:10px}
 .over .card{padding:4px 2px 0;margin:0;background:none;box-shadow:none}
@@ -718,9 +725,37 @@ function loadLocal() {
     if (raw) conf = Object.assign(conf, JSON.parse(raw));
   } catch (e) {}
 }
+let saveFailed = false;
 function saveLocal() {
-  try { localStorage.setItem(KEY_DATA, JSON.stringify(data)); return true; }
-  catch (e) { toast("이 기기에 저장하지 못했습니다. 저장 공간이 부족합니다."); return false; }
+  try { localStorage.setItem(KEY_DATA, JSON.stringify(data)); saveFailed = false; return true; }
+  catch (e) { saveFailed = true; toast("이 기기에 저장하지 못했습니다. 저장 공간이 부족합니다."); return false; }
+  finally { paintSaved(); }
+}
+/* ───────── 저장 단추와 저장 상태 ─────────
+   고치는 즉시 저장된다. 단추는 남은 것을 바로 보내고 저장되었음을 알려 준다 */
+function saveState() {
+  if (saveFailed) return "저장하지 못했습니다";
+  if (!configured() || !signedIn()) return "✓ 이 기기에 저장됨";
+  if (busy) return "저장됨 · 보내는 중…";
+  if (conf.unsent) return navigator.onLine === false || trouble ? "저장됨 · 아직 못 보냄" : "저장됨 · 곧 보냅니다";
+  return "✓ 저장됨 · 맥에도 보냄";
+}
+function paintSaved() {
+  document.querySelectorAll(".savebar .state").forEach(el => { el.textContent = saveState(); });
+}
+const saveBarHTML = () => `<div class="savebar"><span class="two"><span class="state" role="status">${esc(saveState())}</span><span class="tiny">고치면 바로 저장됩니다</span></span><button class="btn" data-act="save-now">저장</button></div>`;
+function saveNow() {
+  const el = document.activeElement;
+  if (el && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)) el.blur();   // 쓰던 칸의 날짜·번호 모양을 먼저 맞춘다
+  const p = sheetPerson && personById(sheetPerson);
+  if (p && (!p.name.trim() || p.name === "새 성도")) { toast("이름을 적어 주세요."); return; }
+  if (!saveLocal()) return;
+  if (!sheetPerson && officerEdit) { officerEdit = false; render(); }
+  if (!configured() || !signedIn()) { toast("저장했습니다."); return; }
+  if (busy) { queueSync(); toast("저장했습니다. 곧 맥에도 보냅니다."); return; }
+  toast("저장했습니다. 보내는 중…");
+  clearTimeout(syncTimer); syncTimer = null;
+  sync(true).then(() => toast(conf.unsent ? "이 기기에 저장했습니다. 연결되면 자동으로 보냅니다." : "저장했습니다. 맥에도 보냈습니다."));
 }
 function saveConf() {
   try { localStorage.setItem(KEY_CONF, JSON.stringify(conf)); } catch (e) {}
@@ -1626,6 +1661,7 @@ function queueSync() {
   if (!conf.unsent) { conf.unsent = true; saveConf(); }
   clearTimeout(syncTimer);
   syncTimer = setTimeout(() => { syncTimer = null; sync(true); }, 2500);
+  paintSync();
 }
 /* 앱을 나갈 때는 기다리지 않고 바로 보낸다 */
 function syncNow() {
@@ -1655,8 +1691,12 @@ async function sync(quiet) {
       const rows = await res.json();
       const remote = rows.length ? normalize(rows[0].data) : emptyData();
 
+      const had = canon(data);
       data = mergeData(data, remote);
       saveLocal();
+      // 맥에서 고친 것을 받았으면 열려 있는 성도 화면도 바로 바뀐다. 쓰는 중인 칸은 건드리지 않는다
+      const writing = document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName);
+      if (sheetPerson && !writing && canon(data) !== had) paintSheet();
       synced = null;
 
       const text = canon(data);
@@ -1886,6 +1926,7 @@ function paintSync() {
   b.classList.toggle("left", left);
   b.innerHTML = ico(signedIn() ? "sync" : "link") + state;
   b.setAttribute("aria-label", state + (left ? ", 아직 보내지 못한 것이 있습니다" : ""));
+  paintSaved();
 }
 
 /* ───────── 화면 ───────── */
@@ -1925,7 +1966,7 @@ function render() {
   render._day = today();
   fitLong();
   // 여러 명 고르기 칸이 떠 있으면 알림이 그 단추를 가리지 않게 위로 올린다
-  const bar = document.getElementById("pickbar");
+  const bar = document.getElementById("pickbar") || document.querySelector("main .savebar");
   document.documentElement.style.setProperty("--bar", bar ? bar.offsetHeight + 8 + "px" : "0px");
 }
 
@@ -1958,7 +1999,7 @@ function viewOfficers() {
     .map(a => `<div class="card"><h2>${ico("people")}${esc(a || "구역 미지정")}</h2>${deaconsHTML(a)}</div>`).join("");
   return `<div class="row" style="margin:0 2px 12px"><span class="tiny sp">${officerEdit ? "이름을 고치면 바로 저장됩니다" : "누르면 그분이 열립니다"}</span>
       <button class="btn sm${officerEdit ? "" : " ghost"}" aria-pressed="${officerEdit}" data-act="officer-edit">${ico(officerEdit ? "check" : "pen")}${officerEdit ? "다 고쳤어요" : "임원·집사 수정"}</button>
-    </div>${body}${others}`;
+    </div>${body}${others}${officerEdit ? saveBarHTML() : ""}`;
 }
 function deaconsHTML(area) {
   const here = data.people.filter(p => p.area === area).sort(byName);
@@ -2551,6 +2592,8 @@ function paintSheet() {
           </select></label>
       </div></div>`;
   }
+
+  if (sheetTab !== "기록") body += saveBarHTML();
 
   // 같은 화면을 다시 그릴 때는 읽던 자리를 지킨다
   const key = p.id + "|" + sheetTab, y = sheetInner() && host.dataset.key === key ? sheetInner().scrollTop : 0;
@@ -4098,7 +4141,7 @@ document.addEventListener("click", (ev) => {
     const [pid, k] = d.toggle.split("|");
     const p = personById(pid), l = p && p.logs.find(x => x.k === k);
     if (l && !l.done) { openAnswer(pid, k); return; }
-    if (l) { l.done = false; l.at = nowISO(); touchLogs(p); commit(); if (sheetPerson) paintSheet(); }
+    if (l) { l.done = false; l.at = nowISO(); touchLogs(p); commit("기도 중으로 바꿨습니다."); if (sheetPerson) paintSheet(); }
     return;
   }
   if (d.dellog) {
@@ -4154,6 +4197,7 @@ document.addEventListener("click", (ev) => {
 
   switch (d.act) {
     case "officer-edit": officerEdit = !officerEdit; render(); break;
+    case "save-now": saveNow(); break;
     case "toggle-praying": prayingOnly = !prayingOnly; render(); break;
     case "show-all": showAll(); render(); break;
     case "add-found": {
@@ -4660,10 +4704,10 @@ document.addEventListener("change", (ev) => {
   }
   if (el.dataset.role) {
     const p = personById(el.dataset.role);
-    if (p) { p.role = el.value; touch(p); commit(); paintSheet(); }
+    if (p) { p.role = el.value; touch(p); commit("저장했습니다."); paintSheet(); }
     return;
   }
-  if (el.dataset.adddeacon && el.value) { setDeacon(el.value, true); commit(); return; }
+  if (el.dataset.adddeacon && el.value) { setDeacon(el.value, true); commit("집사 명단에 넣었습니다."); return; }
   if (el.dataset.areaname !== undefined) {
     const i = Number(el.dataset.areaname);
     const old = data.areas[i], next = el.value.trim();
