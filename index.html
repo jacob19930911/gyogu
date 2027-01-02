@@ -2066,7 +2066,7 @@ const HOME = [37.4837, 127.0324];
 let mapMode = false, mapBox = null, leafMap = null, mapPins = null, mapChosen = "", mapFit = true, mapLoading = null;
 const spotOf = p => (data.places || {})[(p.address || "").trim()];
 /* 가족으로 묶인 분들을 주소별로 모은다. 주소를 안 적은 가족은 한 곳뿐인 가족 주소를 따른다 */
-function households() {
+function mapHouseholds() {
   const seen = new Set(), out = [], addr = p => (p.address || "").trim();
   data.people.forEach(p => {
     if (seen.has(p.id)) return;
@@ -2080,7 +2080,7 @@ function households() {
   });
   return out.sort((a, b) => a.title.localeCompare(b.title, "ko"));
 }
-const shownHomes = () => households().filter(h => !areaFilter || h.members.some(p => p.area === areaFilter));
+const shownHomes = () => mapHouseholds().filter(h => !areaFilter || h.members.some(p => p.area === areaFilter));
 const lostHomes = () => shownHomes().filter(h => !(data.places || {})[h.address]);
 function pinList() {
   const out = new Map();
