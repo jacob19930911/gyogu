@@ -2065,33 +2065,71 @@ const areaColor = a => data.areas.indexOf(a) < 0 ? "#8a8f9c" : AREA_COLORS[data.
 const HOME = [37.4837, 127.0324];
 let mapMode = false, mapBox = null, leafMap = null, mapPins = null, mapChosen = "", mapFit = true, mapLoading = null;
 const spotOf = p => (data.places || {})[(p.address || "").trim()];
+/* 가족으로 묶인 분들을 주소별로 모은다. 주소를 안 적은 가족은 한 곳뿐인 가족 주소를 따른다 */
+function households() {
+  const seen = new Set(), out = [], addr = p => (p.address || "").trim();
+  data.people.forEach(p => {
+    if (seen.has(p.id)) return;
+    const family = wholeFamily([p.id]);
+    family.forEach(x => seen.add(x.id));
+    const all = Array.from(new Set(family.map(addr).filter(Boolean))).sort();
+    all.forEach(a => {
+      const members = family.filter(x => addr(x) === a || (all.length === 1 && !addr(x)));
+      out.push({ address: a, members, title: members.length > 1 ? label(members[0]) + " 가정" : label(members[0]) });
+    });
+  });
+  return out.sort((a, b) => a.title.localeCompare(b.title, "ko"));
+}
+const shownHomes = () => households().filter(h => !areaFilter || h.members.some(p => p.area === areaFilter));
+const lostHomes = () => shownHomes().filter(h => !(data.places || {})[h.address]);
 function pinList() {
   const out = new Map();
-  data.people.forEach(p => {
-    const s = (!areaFilter || p.area === areaFilter) && spotOf(p);
+  shownHomes().forEach(h => {
+    const s = (data.places || {})[h.address];
     if (!s) return;
     const key = s.lat.toFixed(5) + "," + s.lon.toFixed(5);
-    if (!out.has(key)) out.set(key, { key, spot: s, address: p.address.trim(), people: [] });
-    out.get(key).people.push(p);
+    if (!out.has(key)) out.set(key, { key, spot: s, homes: [] });
+    out.get(key).homes.push(h);
   });
   return Array.from(out.values());
 }
+let mapPlacing = "";
 /* 건물 번호까지만 남긴다. 맥의 PlaceFinder.query 와 같은 규칙 */
 function placeQuery(address) {
   const t = address.trim(), m = /^.*?[가-힣](?:로|길)(?:\s?\d+번?[가-힣]?길)?\s*\d+(?:-\d+)?(?![\d길번])/.exec(t) || /^.*?[가-힣]\d?(?:동|리|가)\s*\d+-\d+/.exec(t);
   return m ? m[0] : t.replace(/[\s,]*(\d+\s*동\s*)?\d+\s*호.*$|[\s,]*\d+\s*-\s*\d+\s*(호|층)?$|[\s,]*\d+\s*동$/, "");
 }
+const naverHTML = a => `<a class="link" target="_blank" rel="noopener" href="https://map.naver.com/p/search/${encodeURIComponent(placeQuery(a))}">네이버 지도에서 보기</a>`;
+function fixHTML(h, i) {
+  return `<input type="text" data-fix="${i}" value="${esc(h.address)}" aria-label="주소">
+    <div class="row" style="flex-wrap:wrap;gap:8px"><button class="btn ghost sm" data-act="fix-address" data-i="${i}">주소 저장</button>
+      <button class="btn ghost sm" data-act="place-pick" data-i="${i}">지도에서 찍기</button>${naverHTML(h.address)}</div>`;
+}
+/* 화면에 보이는 가정의 차례. 단추의 번호가 여기를 가리킨다 */
+let mapCards = [];
 function pinCardHTML() {
-  const pin = pinList().find(x => x.key === mapChosen);
-  if (!pin) return '<p class="tiny" style="margin:10px 4px">점을 누르면 그 집에 사는 분이 보입니다. 숫자는 사람 수입니다.</p>';
-  return `<div class="card" style="margin-top:10px"><div class="stack">
-    ${pin.people.map(p => `<button class="btn ghost" data-open="${esc(p.id)}"><i style="width:9px;height:9px;border-radius:5px;flex:none;background:${areaColor(p.area)}"></i><span class="nm">${esc(label(p))}</span></button>`).join("")}
-    <p class="tiny" style="margin:0">${esc(pin.address)}</p>
-    <a class="btn" style="text-decoration:none" target="_blank" rel="noopener" href="https://map.naver.com/p/search/${encodeURIComponent(placeQuery(pin.address))}">네이버 지도에서 보기</a></div></div>`;
+  const pin = pinList().find(x => x.key === mapChosen), lost = lostHomes();
+  mapCards = (pin ? pin.homes : []).concat(lost);
+  const people = h => h.members.map(p => `<button class="btn ghost" data-open="${esc(p.id)}"><i style="width:9px;height:9px;border-radius:5px;flex:none;background:${areaColor(p.area)}"></i><span class="nm">${esc(label(p))}</span>${p.role ? `<span class="tiny nw">${esc(p.role)}</span>` : ""}</button>`).join("");
+  const top = pin ? pin.homes.map((h, i) => `<div class="card" style="margin-top:10px"><div class="stack">
+      <h2 style="margin:0">${ico("people")}${esc(h.title)} · ${h.members.length}명</h2>${people(h)}${fixHTML(h, i)}</div></div>`).join("")
+    : '<p class="tiny" style="margin:10px 4px">점을 누르면 그 집 가족이 보입니다. 숫자는 한 자리에 있는 가정 수입니다.</p>';
+  if (!lost.length) return top;
+  const first = pin ? pin.homes.length : 0;
+  return top + `<div class="card" style="margin-top:14px"><div class="stack"><h2 style="margin:0">자리를 모르는 집 ${lost.length}곳</h2>
+    <p class="tiny" style="margin:0">‘지도에서 찍기’로 바로 표시할 수 있습니다. 주소를 고쳐 저장하면 맥 앱의 ‘지도’를 열 때 다시 찾습니다.</p>
+    ${lost.map((h, i) => `<div class="stack"><b>${esc(h.members.map(label).join(", "))}</b>${fixHTML(h, first + i)}</div>`).join("")}</div></div>`;
+}
+function fixAddress(i) {
+  const h = mapCards[i], box = document.querySelector(`[data-fix="${i}"]`), next = box ? box.value.trim() : "";
+  if (!h || !next || next === h.address) { toast("고친 주소를 넣어 주세요."); return; }
+  h.members.forEach(m => { const p = personById(m.id); if (p && (p.address || "").trim() === h.address) { p.address = next; touch(p); } });
+  commit("주소를 고쳤습니다.");
 }
 function mapHTML() {
-  const pins = pinList(), lost = data.people.filter(p => (!areaFilter || p.area === areaFilter) && (p.address || "").trim() && !spotOf(p)).length;
-  return `<p class="tiny" style="margin:8px 4px"><b class="nw">${pins.length}곳 · ${pins.reduce((n, x) => n + x.people.length, 0)}명</b>${lost ? ` · 자리를 모르는 분 ${lost}명은 맥 앱의 ‘지도’에서 찍을 수 있습니다` : ""}</p>
+  const pins = pinList();
+  return `<p class="tiny" style="margin:8px 4px"><b class="nw">${pins.reduce((n, x) => n + x.homes.length, 0)}가정 · ${pins.reduce((n, x) => n + x.homes.reduce((k, h) => k + h.members.length, 0), 0)}명</b></p>
+    ${mapPlacing ? `<div class="row" style="margin:0 4px 8px"><b class="sp">집이 있는 곳을 지도에서 눌러 주세요</b><button class="link nw" data-act="place-stop">그만</button></div>` : ""}
     <div id="pmapSlot"></div><div id="pinCard">${pinCardHTML()}</div>`;
 }
 function loadLeaflet() {
@@ -2116,6 +2154,12 @@ function showMap() {
       leafMap = L.map(mapBox).setView(HOME, 13);
       L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "© OpenStreetMap" }).addTo(leafMap);
       mapPins = L.layerGroup().addTo(leafMap);
+      leafMap.on("click", e => {
+        if (!mapPlacing) return;
+        data.places[mapPlacing] = { lat: e.latlng.lat, lon: e.latlng.lng, at: nowISO() };
+        mapPlacing = "";
+        commit("지도에 찍었습니다.");
+      });
     }
     leafMap.invalidateSize();
     drawPins();
@@ -2127,8 +2171,8 @@ function drawPins() {
   pins.forEach(pin => {
     const px = pin.key === mapChosen ? 34 : 26;
     L.marker([pin.spot.lat, pin.spot.lon], {
-      title: pin.people.map(p => p.name).join(", "),
-      icon: L.divIcon({ className: "", iconSize: [px, px], html: `<div style="width:${px}px;height:${px}px;border-radius:50%;box-sizing:border-box;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4);background:${areaColor(pin.people[0].area)};color:#fff;font:700 12px/${px - 4}px sans-serif;text-align:center">${pin.people.length}</div>` })
+      title: pin.homes.map(h => h.title).join(", "),
+      icon: L.divIcon({ className: "", iconSize: [px, px], html: `<div style="width:${px}px;height:${px}px;border-radius:50%;box-sizing:border-box;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4);background:${areaColor(pin.homes[0].members[0].area)};color:#fff;font:700 12px/${px - 4}px sans-serif;text-align:center">${pin.homes.length > 1 ? pin.homes.length : "⌂"}</div>` })
     }).on("click", () => { mapChosen = pin.key; document.getElementById("pinCard").innerHTML = pinCardHTML(); drawPins(); }).addTo(mapPins);
   });
   if (mapFit && pins.length) { mapFit = false; leafMap.fitBounds(pins.map(x => [x.spot.lat, x.spot.lon]), { padding: [30, 30], maxZoom: 16 }); }
@@ -2136,6 +2180,7 @@ function drawPins() {
 const modeHTML = () => `<div class="pills seg"><button class="pill" aria-pressed="${!mapMode}" data-act="show-list">목록</button><button class="pill" aria-pressed="${mapMode}" data-act="show-map">지도</button></div>`;
 
 function viewPeople() {
+  if (!mapMode) mapPlacing = "";
   if (mapMode && !picking) return `<div class="filters">${modeHTML()}${areaHTML("전체", "seg")}</div>${mapHTML()}`;
   const sounds = Array.from(new Set(data.people.map(p => initialSounds(p.name)[0]))).filter(c => /^[ㄱ-ㅎ]$/.test(c || "")).sort();
   const html = `<div class="filters">
@@ -4582,7 +4627,10 @@ document.addEventListener("click", (ev) => {
       });
       break;
     }
-    case "show-list": mapMode = false; render(); break;
+    case "show-list": mapMode = false; mapPlacing = ""; render(); break;
+    case "fix-address": fixAddress(+d.i); break;
+    case "place-pick": { const h = mapCards[+d.i]; if (h) { mapPlacing = h.address; render(); document.getElementById("pmapSlot").scrollIntoView({ block: "center" }); } break; }
+    case "place-stop": mapPlacing = ""; render(); break;
     case "show-map": mapMode = true; mapFit = true; render(); break;
     case "save-conf": {
       conf.url = document.getElementById("sbUrl").value.trim();
